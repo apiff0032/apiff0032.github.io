@@ -1,0 +1,1928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Comp Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+
+/* Layout: scoreboard. A compact header, then one dense sortable table that expands row by row. */
+:root {
+  --bg: #f1f2f7; --surface: #ffffff; --sunk: #e8eaf1; --ink: #171a26; --muted: #5b6277; --line: #d6d9e4;
+  --accent: #3a49c4; --accent-ink: #ffffff;
+  --good: #0c7d55; --bad: #c23a2b;
+  --c1: #6f7789; --c2: #23884c; --c3: #2569c2; --c4: #8d3cc4; --c5: #a87c06;
+ 
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11131b; --surface: #191c28; --sunk: #222636; --ink: #e9ebf3; --muted: #9aa1b6; --line: #2c3144; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+    --accent: #8f9bff; --accent-ink: #11131b;
+    --good: #45cf9a; --bad: #ff8370;
+    --c1: #a3abbd; --c2: #4fc47f; --c3: #6aa8f5; --c4: #c487f0; --c5: #e3b93a;
+   
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11131b; --surface: #191c28; --sunk: #222636; --ink: #e9ebf3; --muted: #9aa1b6; --line: #2c3144; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+  --accent: #8f9bff; --accent-ink: #11131b;
+  --good: #45cf9a; --bad: #ff8370;
+  --c1: #a3abbd; --c2: #4fc47f; --c3: #6aa8f5; --c4: #c487f0; --c5: #e3b93a;
+ 
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 2.3rem; line-height: 1; margin: 0; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; margin: 0; color: var(--muted); }
+.head { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-end; justify-content: space-between; }
+.vs { font-family: var(--display); font-weight: 600; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+.vs .old { color: var(--muted); }
+.vs .new { background: var(--accent); color: var(--accent-ink); padding: 0 8px; border-radius: 3px; }
+.sub { color: var(--muted); font-size: .9rem; margin: 6px 0 0; max-width: 70ch; }
+.num { font-variant-numeric: tabular-nums; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.bar input[type=search] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; width: min(240px, 100%); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; background: var(--surface); }
+.seg button, .btn { font: inherit; color: var(--ink); background: transparent; border: 0; padding: 7px 11px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+.dd { position: relative; }
+.dd summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); padding: 7px 28px 7px 11px; position: relative; user-select: none; white-space: nowrap; }
+.dd summary::-webkit-details-marker { display: none; }
+.dd summary::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); }
+.dd summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dd.on summary { border-color: var(--accent); }
+.dd .menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 18%, transparent); }
+.bar .dd .menu label { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; color: var(--ink); font-size: .95rem; white-space: nowrap; cursor: pointer; }
+.bar .dd .menu label:hover { background: var(--sunk); }
+.dd .ct { color: var(--muted); font-size: .8rem; margin-left: auto; padding-left: 14px; }
+.dd .clear { font: inherit; font-size: .86rem; color: var(--accent); background: none; border: 0; border-top: 1px solid var(--line); margin-top: 4px; padding: 8px 8px 4px; text-align: left; cursor: pointer; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9rem; }
+.bar select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, th[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tablebox { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 860px; }
+th, td { padding: 9px 10px; text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-family: var(--display); font-weight: 600; font-size: .88rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; background: var(--sunk); vertical-align: bottom; }
+th[tabindex] { cursor: pointer; user-select: none; }
+th[aria-sort] { color: var(--ink); }
+th .arr { display: inline-block; width: .8em; }
+th.l, td.l { text-align: left; }
+tbody tr.row { cursor: pointer; }
+tbody tr.row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+tr.thin td.fade { opacity: .55; }
+.name { font-weight: 600; font-size: 1rem; }
+.style { color: var(--muted); font-size: .82rem; margin-left: 8px; white-space: nowrap; }
+.tag { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+.units { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; font-size: .86rem; }
+.u { white-space: nowrap; color: var(--muted); }
+.u::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 4px; }
+.u.pic { display: inline-flex; align-items: center; gap: 5px; }
+.u.pic::before { display: none; }
+.u img { width: 22px; height: 22px; border-radius: 4px; border: 2px solid var(--c); object-fit: cover; flex: none; background: var(--line); }
+#utb .u img { width: 30px; height: 30px; }
+#utb .u { color: var(--ink); }
+.u b { font-weight: 600; color: var(--c); margin-left: 2px; font-size: .8em; }
+.big { font-size: 1.05rem; font-weight: 600; }
+.d { display: inline-block; min-width: 3.4em; font-weight: 600; }
+.d.good { color: var(--good); } .d.bad { color: var(--bad); } .d.flat { color: var(--muted); font-weight: 400; }
+.small { display: block; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.dwrap { position: sticky; left: 14px; width: min(1120px, calc(100vw - 64px)); }
+
+tr.detail td { background: var(--sunk); text-align: left; padding: 14px 14px 16px; }
+.dgrid { display: grid; grid-template-columns: minmax(280px, 1.3fr) minmax(240px, 1fr); gap: 18px 28px; }
+@media (max-width: 720px) { .dgrid { grid-template-columns: 1fr; } }
+.dgrid > div { min-width: 0; }
+.dist { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; height: 150px; margin-top: 10px; }
+.dist .g { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+.dist .cols { flex: 1; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--line); }
+.dist .cols i { flex: 1; display: block; border-radius: 2px 2px 0 0; min-height: 1px; }
+.dist .cols i.a { background: var(--muted); opacity: .55; }
+.dist .cols i.b { background: var(--accent); }
+.dist .lab { text-align: center; font-size: .78rem; color: var(--muted); margin-top: 3px; }
+.dist .pv { text-align: center; font-size: .74rem; }
+.legend { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.kv { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px 16px; margin-top: 10px; font-size: .9rem; }
+.kv .h { font-family: var(--display); letter-spacing: .07em; text-transform: uppercase; font-size: .8rem; color: var(--muted); }
+.kv .r { text-align: right; }
+.code { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; overflow-wrap: anywhere; user-select: all; }
+.btn { border: 1px solid var(--line); border-radius: 5px; background: var(--surface); padding: 4px 10px; font-size: .86rem; }
+a { color: var(--accent); }
+.empty { padding: 34px 18px; text-align: center; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.tabs { display: inline-flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--line); width: 100%; }
+.tabs button { font-family: var(--display); font-weight: 600; font-size: 1.1rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 12px; margin-bottom: -1px; cursor: pointer; }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
+/* phone: tabs fit the width, toolbars and the unit table tighten up */
+@media (max-width: 520px) {
+  .tabs { gap: 0; justify-content: space-between; }
+  .tabs button { font-size: .9rem; letter-spacing: .03em; padding-left: 6px; padding-right: 6px; }
+  #utb .u img { width: 24px; height: 24px; }
+  .ti { width: 22px; height: 22px; } .ti img { width: 15px; height: 15px; }
+  .igrid .irow button img, .uprow button img { width: 30px; height: 30px; }
+}
+.view { display: flex; flex-direction: column; gap: 20px; }
+.fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.fields label { display: flex; flex-direction: column; gap: 3px; font-size: .8rem; color: var(--muted); flex: 1 1 180px; min-width: 0; }
+.fields label.wide { flex: 2 1 320px; }
+.fld { font: inherit; font-size: .95rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; min-width: 0; width: 100%; }
+.fld.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86rem; }
+.btn.go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); padding: 8px 14px; font-weight: 600; }
+.btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.msg { margin: 0; font-size: .9rem; color: var(--muted); }
+.msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
+.mlist { display: flex; flex-direction: column; }
+.mrow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); }
+.mrow > div:first-child { flex: 1 1 320px; min-width: 0; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mrow.editing { display: flex; flex-direction: column; gap: 12px; background: var(--sunk); margin-inline: -16px; padding: 14px 16px; }
+.mrow.editing > div:first-child { flex: none; width: 100%; }
+.ued { display: flex; flex-wrap: wrap; gap: 6px; }
+.ued .uc { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); overflow: hidden; }
+.ued .uc .u { padding: 4px 4px 4px 8px; color: var(--ink); }
+.ued .uc button { font: inherit; font-size: .85rem; background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); padding: 4px 8px; cursor: pointer; }
+.ued .uc button:hover { color: var(--ink); background: var(--sunk); }
+.addu { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.addu select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; max-width: 100%; }
+.status { color: var(--muted); font-size: .88rem; margin-left: auto; }
+.status.err { color: var(--bad); }
+.bar .btn { padding: 7px 11px; font-size: .92rem; }
+.filein { font-size: .88rem; color: var(--muted); max-width: 100%; }
+.items { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.igrid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.7fr); gap: 18px 28px; align-items: start; }
+@media (max-width: 720px) { .igrid { grid-template-columns: 1fr; } }
+.igrid > div { min-width: 0; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px 28px; align-items: start; }
+.ipanel h3 { margin: 0 0 4px; font-size: .95rem; }
+.icrow { display: inline-flex; gap: 3px; align-items: center; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 24px; align-items: start; }
+.ic { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.ic img { width: 28px; height: 28px; border-radius: 4px; display: block; background: var(--line); }
+.ic b { font-weight: 600; font-size: .82rem; color: var(--muted); }
+tr.detail .mini td { vertical-align: middle; }
+table.mini { min-width: 0; width: 100%; font-size: .9rem; }
+tr.detail .mini th, tr.detail .mini td { padding: 4px 8px; text-align: right; background: transparent; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+tr.detail .mini th:first-child, tr.detail .mini td:first-child { text-align: left; padding-left: 0; }
+tr.detail .mini th { font-size: .78rem; }
+.mini caption { text-align: left; font-weight: 600; padding-bottom: 2px; }
+.frow { display: grid; grid-template-columns: 7.6em 4.6em auto 4.6em; gap: 6px; align-items: center; padding: 5px 8px; font-size: .92rem; white-space: nowrap; }
+.frow .nfld { width: 100%; }
+.frow.one { grid-template-columns: 7.6em minmax(0, 1fr); }
+.frow .to { color: var(--muted); }
+.nfld { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: 4.6em; }
+.tgrid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .tgrid { grid-template-columns: minmax(0, 1fr); } }
+.tchart { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; position: relative; min-width: 0; min-height: 120px; }
+.tchart svg { display: block; width: 100%; height: auto; }
+.tchart svg text { font-family: var(--body); font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 5px 9px; border-radius: 4px; font-size: .82rem; white-space: nowrap; transform: translate(-50%, -150%); margin-top: 12px; z-index: 2; }
+.tlist { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; max-height: min(786px, 80vh); overflow-y: auto; }
+.tlist .thead { display: grid; grid-template-columns: 28px minmax(0, 1fr) 4em 5.4em 4.2em; gap: 8px; padding: 6px 10px; position: sticky; top: 0; background: var(--sunk); border-bottom: 1px solid var(--line); font-family: var(--display); font-weight: 600; font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); z-index: 1; white-space: nowrap; }
+.tlist .thead button { display: block; width: auto; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; text-align: left; }
+.tlist .thead button:nth-child(n+3) { text-align: right; }
+.tlist .thead button[aria-sort] { color: var(--ink); }
+.tlist > button .num { text-align: right; }
+.tlist .tg { color: var(--muted); }
+.tlist > button { display: grid; grid-template-columns: 28px minmax(0, 1fr) 4em 5.4em 4.2em; gap: 8px; align-items: center; width: 100%; text-align: left; font: inherit; font-size: .9rem; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 10px; cursor: pointer; }
+.tlist > button:hover, .tlist > button:focus-visible { background: var(--sunk); }
+.tlist .tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tlist .d { min-width: 0; text-align: right; }
+.sw { display: block; }
+.check { display: flex; gap: 8px; align-items: center; font-size: .95rem; cursor: pointer; }
+.fld:disabled { opacity: .7; }
+.filebar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; padding: 10px 14px; }
+.seg { flex-wrap: wrap; max-width: 100%; }
+.seg button { white-space: nowrap; }
+.tlist > button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 600; }
+.wrap.wide { max-width: 1680px; }
+#trendMsg { margin-left: auto; }
+label.off { opacity: .45; cursor: not-allowed; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.chips button { font: inherit; font-size: .84rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.chips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chips button { display: inline-flex; align-items: center; gap: 5px; }
+.ti { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #1b1f2a; flex: none; }
+.ti img { width: 19px; height: 19px; }
+.chips .ti { width: 20px; height: 20px; margin-left: -6px; }
+.chips .ti img { width: 14px; height: 14px; }
+button.ti { border: 0; padding: 0; cursor: pointer; }
+button.ti[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
+#utb > tr > td { vertical-align: middle; }
+.ucell { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tis { display: inline-flex; gap: 2px; align-items: center; }
+.lock { display: inline-flex; align-items: center; color: var(--muted); cursor: help; }
+.ucell .lock { margin-left: auto; order: 9; padding-left: 8px; }
+.lock svg { width: 16px; height: 16px; }
+.chips button.clear { color: var(--muted); border-style: dashed; }
+.ipick { position: relative; display: inline-flex; align-items: center; gap: 3px; flex-wrap: nowrap; width: 270px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); padding: 2px 4px 2px 6px; height: 36px; }
+#itemChips { display: inline-flex; gap: 3px; flex: none; }
+.ipick input, .ipick input[type=search] { border: 0 !important; outline: 0; box-shadow: none !important; background: transparent !important; color: var(--ink); font: inherit; flex: 1; width: auto; min-width: 0; padding: 4px 2px; }
+.ipick .pk { position: relative; display: inline-flex; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.ipick .pk img { width: 26px; height: 26px; border-radius: 4px; display: block; }
+.ipick .pk:hover img { opacity: .45; }
+.ipick .pk:hover::after { content: "×"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); font-weight: 700; }
+.isugg { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 280px; max-height: 340px; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.35); padding: 4px; }
+.isugg button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+.isugg button img { width: 24px; height: 24px; border-radius: 3px; }
+.isugg button small { margin-left: auto; color: var(--muted); }
+.isugg button.on, .isugg button:hover { background: var(--bg); }
+.isugg p { margin: 4px 6px; color: var(--muted); }
+tr.detail .mini tr.pick { cursor: pointer; }
+tr.detail .mini tr.pick:hover td { background: var(--bg); }
+tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.vsi { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.vsi:has(input:disabled) { opacity: .45; }
+.uswitch button { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; }
+.uswitch svg { width: 15px; height: 15px; }
+.ipick .iclear { order: 9; flex: none; font: inherit; font-size: 1.1rem; line-height: 1; color: var(--muted); background: transparent; border: 0; cursor: pointer; padding: 2px 4px; }
+.ipick .iclear:disabled { visibility: hidden; }
+#viewUnits > details.igrid { display: block; }
+.igrid { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.igrid > summary { cursor: pointer; padding: 6px 10px; font-weight: 600; font-size: .9rem; user-select: none; display: flex; align-items: center; gap: 10px; min-height: 30px; list-style: none; }
+.igrid > summary::-webkit-details-marker { display: none; }
+.igrid > summary .ihead::before { content: "▸"; display: inline-block; width: 1em; transition: transform .15s; }
+.igrid[open] > summary .ihead::before { transform: rotate(90deg); }
+#itemChips { display: inline-flex; gap: 4px; }
+#itemChips .pk { position: relative; display: inline-flex; padding: 0; border: 0; background: transparent; cursor: pointer; }
+#itemChips .pk img { width: 26px; height: 26px; border-radius: 4px; display: block; }
+#itemChips .pk:hover img { opacity: .45; }
+#itemChips .pk:hover::after { content: "×"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); font-weight: 700; }
+.igrid .iclear { margin-left: auto; font: inherit; font-size: .8rem; font-weight: 500; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; padding: 2px 8px; }
+.igrid .iclear:disabled { visibility: hidden; }
+.igrid .isearch { padding: 0 10px 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.onebtn { font: inherit; font-size: .85rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; cursor: pointer; }
+.onebtn[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.igrid .isearch input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; width: min(280px, 100%); }
+.igrid .irow button.miss { opacity: .18; }
+.igrid .irow button.hit { border-color: var(--muted); }
+.igrid .irow button .itxt { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; font-size: .6rem; line-height: 1.05; color: var(--muted); text-align: center; overflow: hidden; }
+.igrid > div { padding: 2px 10px 10px; display: grid; gap: 8px; }
+.igrid h4 { margin: 4px 0 4px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.igrid .irow { display: flex; flex-wrap: wrap; gap: 4px; }
+.igrid .irow button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; line-height: 0; }
+.igrid .irow button img { width: 32px; height: 32px; border-radius: 4px; }
+.igrid .irow button:hover img { filter: brightness(1.25); }
+.igrid .irow button[aria-pressed=true] { border-color: var(--accent); }
+.igrid .irow button.full { opacity: .4; }
+#utbl.busy { opacity: .45; transition: opacity .15s; pointer-events: none; }
+#itemTip { position: fixed; z-index: 50; max-width: 300px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.4); font-size: .82rem; line-height: 1.4; pointer-events: none; white-space: pre-line; }
+#itemTip b { display: block; font-size: .9rem; margin-bottom: 3px; }
+#itemTip .tstat { color: var(--muted); margin-bottom: 4px; }
+.upick { display: grid; gap: 6px; margin: 10px 0; }
+.uprow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.upc { width: 4.2em; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.uprow button { padding: 0; border: 2px solid var(--c); border-radius: 6px; background: transparent; cursor: pointer; line-height: 0; opacity: .55; }
+.uprow button img { width: 36px; height: 36px; border-radius: 4px; display: block; }
+.uprow button:hover { opacity: 1; }
+.uprow button[aria-pressed=true] { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+.upn { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; font-size: .55rem; line-height: 1.05; text-align: center; overflow: hidden; color: var(--ink); }
+.foot { color: var(--muted); font-size: .84rem; max-width: 80ch; }
+@media (prefers-reduced-motion: no-preference) { .dist .cols i { transition: height .25s ease; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="head">
+      <h1>TFT Comp Tracker</h1>
+      <div class="vs" id="vs" hidden><span class="old" id="vsOld"></span><span aria-hidden="true" id="vsArrow">→</span><span class="new" id="vsNew"></span></div>
+    </div>
+    <p class="sub" id="sub">Team comps measured on live MetaTFT ladder data and compared across two patches.</p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabComps" aria-selected="true" aria-controls="viewComps">Comps</button>
+      <button type="button" role="tab" id="tabUnits" aria-selected="false" aria-controls="viewUnits">Units</button>
+      <button type="button" role="tab" id="tabTrends" aria-selected="false" aria-controls="viewTrends">Trends</button>
+      <button type="button" role="tab" id="tabManage" aria-selected="false" aria-controls="viewManage">Manage</button>
+    </div>
+  </header>
+  <div class="filebar" id="fileBar" hidden><span id="fileBarText"></span></div>
+
+  <section class="bar" id="bar" hidden>
+    <input type="search" id="q" placeholder="Search comp or unit" aria-label="Search comp or unit">
+    <span class="seg" id="modeSeg" role="group" aria-label="Board requirement">
+      <button type="button" id="modeFull" aria-pressed="true" title="Boards containing every unit in the comp">Full board</button>
+      <button type="button" id="modeCore" aria-pressed="false" title="Drop the 5-cost units from the requirement">Without 5-costs</button>
+    </span>
+    <span class="seg" id="costSeg" role="group" aria-label="Unit cost" hidden></span>
+    <span class="seg uswitch" id="lblUnlock" role="group" aria-label="Unlockable units" hidden><button type="button" data-u="" aria-pressed="true" title="All units">All</button><button type="button" data-u="only" aria-pressed="false" title="Unlockable units only" aria-label="Unlockable units only"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><button type="button" data-u="hide" aria-pressed="false" title="Hide unlockable units" aria-label="Hide unlockable units"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V4.4a2.8 2.8 0 0 1 5.5-.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span>
+    <details class="dd" id="styleDd"><summary id="styleSum">Comp type: all</summary><div class="menu" id="style" role="group" aria-label="Comp type"></div></details>
+    <details class="dd" id="fltDd"><summary id="fltSum">Filters</summary><div class="menu" id="fltMenu"></div></details>
+    <label id="lblMin">Min games <input class="nfld" type="number" id="minGames" min="0" step="1" inputmode="numeric" placeholder="Any" style="width:6.5em"></label>
+    <label id="lblRank">Min rank <select id="minRank"></select></label>
+    <label id="lblCmp">Compare <select id="cmp"><option value="0">Off</option><option value="patch" id="cmpOn">Previous patch</option><option value="1">Last day vs day before</option><option value="rank" id="cmpRank">Master+ vs Emerald and below</option><option value="items" id="cmpItems" hidden disabled>3 items: with picked vs any</option></select></label>
+    <span class="status" id="status" role="status"></span>
+    <button type="button" class="btn" id="refresh">Refresh stats</button>
+  </section>
+
+  <div class="view" id="viewComps" role="tabpanel" aria-labelledby="tabComps">
+
+  <section class="tablebox">
+    <table id="tbl">
+      <thead><tr id="hrow"></tr></thead>
+      <tbody id="tb"><tr><td class="empty" id="state">Loading comps…</td></tr></tbody>
+    </table>
+  </section>
+
+  </div>
+
+  <div class="view" id="viewUnits" role="tabpanel" aria-labelledby="tabUnits" hidden>
+  <div class="chips" id="traitBox" role="group" aria-label="Traits"></div>
+  <details class="igrid" id="itemGrid"><summary><span class="ihead">Items</span><span id="itemChips"></span><button type="button" class="iclear" id="itemClear" title="Clear all items" aria-label="Clear all items">Clear</button></summary>
+  <div class="isearch"><button type="button" class="onebtn" id="itemOne" aria-pressed="false" title="On: clicking an item replaces the picked items. Off: clicking adds it, up to 3.">One at a time</button> <input type="search" id="itemQ" placeholder="Find item…" title="Enter picks the first match" aria-label="Highlight items by name" autocomplete="off"></div><div id="itemGridBody"></div></details>
+  <section class="tablebox">
+    <table id="utbl">
+      <thead><tr id="uhrow"></tr></thead>
+      <tbody id="utb"><tr><td class="empty">Loading units…</td></tr></tbody>
+    </table>
+  </section>
+  </div>
+
+  <div class="view" id="viewTrends" role="tabpanel" aria-labelledby="tabTrends" hidden>
+    <div class="bar">
+      <span class="seg" role="group" aria-label="Chart by">
+        <button type="button" id="ta-day" aria-pressed="true">By day</button><button type="button" id="ta-items" aria-pressed="false">By items</button><button type="button" id="ta-emblems" aria-pressed="false">By emblems</button><button type="button" id="ta-artifacts" aria-pressed="false">By artifacts</button><button type="button" id="ta-radiant" aria-pressed="false">By radiants</button><button type="button" id="ta-level" aria-pressed="false">By level</button>
+      </span>
+      <span class="seg" role="group" aria-label="Measure">
+        <button type="button" id="tm-avg" aria-pressed="true">Avg place</button><button type="button" id="tm-t4" aria-pressed="false">Top 4</button><button type="button" id="tm-win" aria-pressed="false">Win</button><button type="button" id="tm-share" aria-pressed="false">Play rate</button>
+      </span>
+      <label id="lblDays">Days back <input class="nfld" type="number" id="tdays" min="1" max="30" step="1" inputmode="numeric"></label>
+      <label id="lblItems" hidden><span id="lblItemsWord">Items</span> from <input class="nfld" type="number" id="timin" min="0" max="30" step="1" inputmode="numeric" aria-label="Fewest items"> to <input class="nfld" type="number" id="timax" min="0" max="30" step="1" inputmode="numeric" aria-label="Most items"></label>
+      <button type="button" class="btn" id="tclear" hidden>Show all comps</button>
+      <p class="msg" id="trendMsg" role="status"></p>
+    </div>
+    <div class="tgrid">
+      <div class="tchart" id="trendChart"></div>
+      <div class="tlist" id="trendList" role="group" aria-label="Comps, click to highlight"></div>
+    </div>
+  </div>
+
+  <div class="view" id="viewManage" role="tabpanel" aria-labelledby="tabManage" hidden>
+    <section class="panel">
+      <h2>Add a comp</h2>
+      <form id="impForm" class="fields">
+        <label class="wide">Team code (optional)<input class="fld mono" type="text" id="impCode" placeholder="Paste a Team Planner code, or leave empty to pick units" autocomplete="off" spellcheck="false"></label>
+        <label>Name<input class="fld" type="text" id="impName" autocomplete="off" maxlength="60"></label>
+        <label>Comp type<select class="fld" id="impType"></select></label>
+        <button class="btn go" type="submit" id="impGo">Add comp</button>
+      </form>
+      <p class="msg" id="impMsg">Paste a code from the in-game Team Planner, or leave the code empty and pick the units yourself.</p>
+    </section>
+    <section class="panel">
+      <h2 id="mcount">Tracked comps</h2>
+      <div class="fields">
+        <label class="wide">Search<input class="fld" type="search" id="mq" placeholder="Name or unit" autocomplete="off"></label>
+        <label>Comp type<select class="fld" id="mtype"><option value="">All types</option></select></label>
+      </div>
+      <div class="mlist" id="mlist"></div>
+    </section>
+    <section class="panel">
+      <h2>Set and patches</h2>
+      <div class="fields"><label>Server<select class="fld" id="setServer"><option value="auto">Newest set, live or PBE</option><option value="live">Live ranked</option><option value="pbe">PBE</option></select></label></div>
+      <label class="check"><input type="checkbox" id="setAuto"> Follow MetaTFT's latest patch automatically</label>
+      <form id="patchForm" class="fields">
+        <label>Previous patch<input class="fld" type="text" id="setPrev" placeholder="19.1" autocomplete="off" maxlength="12"></label>
+        <label>Current patch<input class="fld" type="text" id="setCur" placeholder="19.1b" autocomplete="off" maxlength="12"></label>
+        <label>Set<input class="fld" type="text" id="setSet" placeholder="TFTSet19" autocomplete="off" maxlength="16"></label>
+        <button class="btn go" type="submit" id="patchGo">Save and pull</button>
+      </form>
+      <p class="msg" id="patchMsg"></p>
+    </section>
+    <section class="panel">
+      <h2>Comps file</h2>
+      <p class="msg" id="bakMsg"></p>
+      <form class="fields" id="ghForm" hidden>
+        <label>GitHub token<input class="fld" type="password" id="ghToken" autocomplete="off" placeholder="github_pat_…" spellcheck="false"></label>
+        <button class="btn go" type="submit" id="ghGo">Save token</button>
+        <button class="btn" type="button" id="ghForget">Forget token</button>
+      </form>
+      <p class="small" id="ghHelp" hidden>Create a fine-grained token on GitHub (Settings, Developer settings, Personal access tokens) with access to only this site's repository and "Contents: Read and write". It is kept in this browser only. Do this once on each device.</p>
+      <div class="acts">
+        <span class="acts" id="fileFallback" hidden>
+          <button class="btn" type="button" id="expBtn">Export comps to a file</button>
+          <label class="filein">Import comps from a file <input type="file" id="impFile" accept="application/json,.json"></label>
+        </span>
+        <button class="btn danger" type="button" id="resetBtn">Reset to the starting list</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DEFAULT_COMPS = [];
+  var DEFAULT_UNITS = {};
+  var comps = [], meta = null, DB = null, edit = null, delId = null, busy = false, rowMsg = null, open = {}, ordinal = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
+  var st = { q: "", compare: false, styles: {}, mode: "full", min: 0, sort: "avgB", dir: 1 };
+  try { var saved = JSON.parse(localStorage.getItem("tct.view") || "null"); if (saved) { st.mode = saved.mode === "core" ? "core" : "full"; st.min = +saved.min || 0; } } catch (e) {}
+  function save() { try { localStorage.setItem("tct.view", JSON.stringify({ mode: st.mode, min: st.min })); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function stat(pc, boards) {
+    if (!Array.isArray(pc) || pc.length !== 8) return null;
+    var n = 0, w = 0, i; for (i = 0; i < 8; i++) { n += +pc[i] || 0; w += (+pc[i] || 0) * (i + 1); }
+    if (!n) return { n: 0, pc: pc };
+    return { n: n, pc: pc, avg: w / n, t4: 100 * (pc[0] + pc[1] + pc[2] + pc[3]) / n, win: 100 * pc[0] / n, share: boards ? 100 * n / boards : null };
+  }
+  function pair(c) {
+    var A = meta.patches[0], B = meta.patches[1], m = st.mode, sa = (c.stats || {})[A] || {}, sb = (c.stats || {})[B] || {};
+    var useCore = m === "core" && sb.core && (!st.compare || sa.core);
+    return { a: stat(useCore ? sa.core : sa.full, meta.patchInfo[A].boards), b: stat(useCore ? sb.core : sb.full, meta.patchInfo[B].boards), core: !!useCore };
+  }
+  function delta(v, digits, goodWhenNegative, unit) {
+    var s = el("span", "d num");
+    if (v == null || isNaN(v)) { s.textContent = "–"; s.classList.add("flat"); return s; }
+    var r = +v.toFixed(digits);
+    s.textContent = (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(digits) + (unit || "");
+    if (r === 0 || goodWhenNegative == null) s.classList.add("flat");
+    else s.classList.add((r < 0) === goodWhenNegative ? "good" : "bad");
+    return s;
+  }
+  function unitChip(u) {
+    var s = el("span", "u", u.name); s.style.setProperty("--c", "var(--c" + (u.cost >= 1 && u.cost <= 5 ? u.cost : u.cost > 5 ? 5 : 1) + ")");
+    // the unit's picture from MetaTFT's CDN, named after its explorer ID; left out if it doesn't load
+    if (u.id) { var im = el("img"); im.src = "https://cdn.metatft.com/file/metatft/champions/" + String(u.id).toLowerCase() + ".png"; im.alt = ""; im.loading = "lazy"; im.width = 22; im.height = 22;
+      im.addEventListener("error", function () { im.remove(); s.classList.remove("pic"); }); s.insertBefore(im, s.firstChild); s.classList.add("pic"); }
+    if (u.stars > 1) s.appendChild(el("b", null, "★" + u.stars));
+    return s;
+  }
+  var cols = [], ALLCOLS = [
+    { k: "title", t: "Comp", l: 1 },
+    { k: "avgA", t: function () { return "Avg " + meta.patches[0]; } }, { k: "avgB", t: function () { return st.compare ? "Avg " + meta.patches[1] : "Avg place"; } },
+    { k: "dAvg", t: "Change" }, { k: "t4", t: "Top 4" }, { k: "win", t: "Win" }, { k: "share", t: "Play rate" }, { k: "dShare", t: "Play rate change" }, { k: "n", t: "Games" }
+  ];
+  function val(r, k) {
+    var a = r.p.a, b = r.p.b;
+    switch (k) {
+      case "order": return r.c.order; case "title": return String(r.c.title || "").toLowerCase();
+      case "avgA": return a && a.n ? a.avg : null; case "avgB": return b && b.n ? b.avg : null;
+      case "dAvg": return a && b && a.n && b.n ? b.avg - a.avg : null;
+      case "t4": return b && b.n ? b.t4 : null; case "win": return b && b.n ? b.win : null;
+      case "share": return b && b.n ? b.share : null; case "dShare": return shareDiff(a, b); case "n": return b ? b.n : null;
+    }
+  }
+  // play rate of the second side minus the first, in percentage points; null when either side has no sample
+  function shareDiff(a, b) { return a && b && a.share != null && b.share != null ? b.share - a.share : null; }
+  function rows() {
+    var q = st.q.trim().toLowerCase();
+    return comps.map(function (c) { return { c: c, p: pair(c) }; }).filter(function (r) {
+      var c = r.c;
+      if (anyStyle() && !st.styles[c.style]) return false;
+      if (st.min && (!r.p.b || r.p.b.n < st.min)) return false;
+      if (q) { var hay = (c.title + " " + c.style + " " + (c.units || []).map(function (u) { return u.name; }).join(" ")).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
+      return true;
+    }).sort(function (x, y) {
+      var a = val(x, st.sort), b = val(y, st.sort);
+      if (a == null && b == null) return x.c.order - y.c.order; if (a == null) return 1; if (b == null) return -1;
+      return (a < b ? -1 : a > b ? 1 : x.c.order - y.c.order) * st.dir;
+    });
+  }
+  function head() {
+    var h = $("hrow"); h.textContent = "";
+    cols = ALLCOLS.filter(function (c) { return st.compare || (c.k !== "avgA" && c.k !== "dAvg" && c.k !== "dShare"); });
+    if (!cols.some(function (c) { return c.k === st.sort; })) { st.sort = "avgB"; st.dir = 1; }
+    cols.forEach(function (c) {
+      var th = el("th", c.l ? "l" : ""); th.tabIndex = 0; th.setAttribute("role", "columnheader");
+      th.appendChild(document.createTextNode(typeof c.t === "function" ? c.t() : c.t));
+      var arr = el("span", "arr", st.sort === c.k ? (st.dir > 0 ? " ▲" : " ▼") : ""); th.appendChild(arr);
+      if (st.sort === c.k) th.setAttribute("aria-sort", st.dir > 0 ? "ascending" : "descending");
+      function go() { if (st.sort === c.k) st.dir = -st.dir; else { st.sort = c.k; st.dir = (c.k === "t4" || c.k === "win" || c.k === "share" || c.k === "dShare" || c.k === "n") ? -1 : 1; } render(); }
+      th.addEventListener("click", go); th.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      h.appendChild(th);
+    });
+  }
+  function cell(cls) { return el("td", "num " + (cls || "")); }
+  function detail(r) {
+    var c = r.c, a = r.p.a, b = r.p.b, A = meta.patches[0], B = meta.patches[1];
+    var tr = el("tr", "detail"), td = el("td"); td.colSpan = cols.length; tr.appendChild(td);
+    var dw = el("div", "dwrap"), g = el("div", "dgrid"); dw.appendChild(g); td.appendChild(dw);
+    var left = el("div"); g.appendChild(left);
+    left.appendChild(el("h2", null, "Where it finishes"));
+    var dist = el("div", "dist"), max = 1, i;
+    for (i = 0; i < 8; i++) { if (a && a.n) max = Math.max(max, 100 * a.pc[i] / a.n); if (b && b.n) max = Math.max(max, 100 * b.pc[i] / b.n); }
+    for (i = 0; i < 8; i++) {
+      var pa = a && a.n ? 100 * a.pc[i] / a.n : 0, pb = b && b.n ? 100 * b.pc[i] / b.n : 0;
+      var gg = el("div", "g"); gg.title = ordinal[i] + ": " + (st.compare ? pa.toFixed(1) + "% on " + A + ", " : "") + pb.toFixed(1) + "% on " + B;
+      gg.appendChild(el("div", "pv num", pb.toFixed(0) + "%"));
+      var cs = el("div", "cols"), ia = el("i", "a"), ib = el("i", "b"); ia.style.height = (100 * pa / max) + "%"; ib.style.height = (100 * pb / max) + "%";
+      if (st.compare) cs.appendChild(ia); cs.appendChild(ib); gg.appendChild(cs); gg.appendChild(el("div", "lab", ordinal[i])); dist.appendChild(gg);
+    }
+    left.appendChild(dist);
+    var lg = el("div", "legend"), l1 = el("span"), l2 = el("span"), i1 = el("i"), i2 = el("i");
+    i1.style.background = "var(--muted)"; i1.style.opacity = ".55"; i2.style.background = "var(--accent)";
+    l1.appendChild(i1); l1.appendChild(document.createTextNode(A)); l2.appendChild(i2); l2.appendChild(document.createTextNode(B + " (labelled)")); lg.appendChild(l1); lg.appendChild(l2); if (st.compare) left.appendChild(lg);
+
+    var right = el("div"); g.appendChild(right);
+    right.appendChild(el("h2", null, r.p.core ? "Numbers, without 5-costs" : "Numbers, full board"));
+    var kv = el("div", "kv num");
+    if (!st.compare) kv.style.gridTemplateColumns = "auto 1fr";
+    function line(label, fa, fb, head) { kv.appendChild(el("span", head ? "h" : "", label)); if (st.compare) kv.appendChild(el("span", "r" + (head ? " h" : ""), fa)); kv.appendChild(el("span", "r" + (head ? " h" : ""), fb)); }
+    function f(s, k, d, suf) { return s && s.n && s[k] != null ? s[k].toFixed(d) + (suf || "") : "–"; }
+    line("", A, B, true);
+    line("Avg place", f(a, "avg", 2), f(b, "avg", 2)); line("Top 4", f(a, "t4", 1, "%"), f(b, "t4", 1, "%"));
+    line("Win", f(a, "win", 1, "%"), f(b, "win", 1, "%")); line("Play rate", f(a, "share", 3, "%"), f(b, "share", 3, "%"));
+    line("Games", a ? fmt(a.n) : "–", b ? fmt(b.n) : "–");
+    right.appendChild(kv);
+    var code = el("div", "code"); code.appendChild(el("code", null, c.teamCode || ""));
+    var cp = el("button", "btn", "Copy team code"); cp.type = "button";
+    cp.addEventListener("click", function (e) { e.stopPropagation(); copy(c.teamCode, cp, "Copy team code"); }); code.appendChild(cp);
+    var lk = el("a", null, "Open in MetaTFT explorer"); lk.href = "https://www.metatft.com/explorer?tab=units" + idsOf(c, r.p.core).map(function (id) { return "&unit=" + encodeURIComponent(id) + "-1"; }).join("") + "&set=" + encodeURIComponent(settings.set); lk.target = "_blank"; lk.rel = "noopener"; code.appendChild(lk);
+    right.appendChild(code);
+    if (c.teamCodeTruncated) right.appendChild(el("p", "small", "This board has more than 10 units, so the team code leaves the last ones out."));
+    var ip = el("div", "items"); dw.appendChild(ip); itemsPanel(c, ip, r.p.core);
+    return tr;
+  }
+  function copy(text, btn, label) {
+    function done(ok) { btn.textContent = ok ? "Copied" : "Select the code to copy"; setTimeout(function () { btn.textContent = label; }, 1600); }
+    try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  }
+  function body() {
+    var tb = $("tb"); tb.textContent = "";
+    var rs = rows();
+    if (!rs.length) { var tr0 = el("tr"), td0 = el("td", "empty", comps.length ? "No comps match these filters." : "No comps stored yet."); td0.colSpan = cols.length; tr0.appendChild(td0); tb.appendChild(tr0); return; }
+    rs.forEach(function (r) {
+      var c = r.c, a = r.p.a, b = r.p.b, none = (!a || !a.n) && (!b || !b.n), thin = !none && (!b || b.n < 1000);
+      var tr = el("tr", "row" + (thin ? " thin" : "")); tr.tabIndex = 0; tr.setAttribute("aria-expanded", open[c.id] ? "true" : "false");
+      var n = el("td", "l"); n.appendChild(el("span", "name", c.title)); n.appendChild(el("span", "style", c.style));
+      if (none) n.appendChild(el("span", "tag", c._state === "loading" ? "Fetching" : c._state === "error" ? "Fetch failed" : "No games found"));
+      else if (c._state === "error") n.appendChild(el("span", "tag", "Fetch failed, showing saved numbers"));
+      if (thin) n.appendChild(el("span", "tag", "Thin sample"));
+      if (st.mode === "core" && !r.p.core) n.appendChild(el("span", "tag", "No 5-costs"));
+      var us = el("div", "units"); (c.units || []).forEach(function (u) { if (st.mode === "core" && r.p.core && u.cost >= 5) return; us.appendChild(unitChip(u)); }); n.appendChild(us); tr.appendChild(n);
+      var ca = cell("fade"); ca.textContent = a && a.n ? a.avg.toFixed(2) : "–"; if (st.compare) tr.appendChild(ca);
+      var cb = cell("fade big"); cb.textContent = b && b.n ? b.avg.toFixed(2) : "–"; tr.appendChild(cb);
+      var cd = cell("fade"); cd.appendChild(delta(a && b && a.n && b.n ? b.avg - a.avg : null, 2, true)); if (st.compare) tr.appendChild(cd);
+      [["t4", 1, false, " pts"], ["win", 1, false, " pts"]].forEach(function (k) {
+        var x = cell("fade"); x.appendChild(document.createTextNode(b && b.n ? b[k[0]].toFixed(1) + "%" : "–"));
+        var sm = el("span", "small"); sm.appendChild(delta(a && b && a.n && b.n ? b[k[0]] - a[k[0]] : null, k[1], k[2], k[3])); if (st.compare) x.appendChild(sm); tr.appendChild(x);
+      });
+      var sh = cell("fade"); sh.appendChild(document.createTextNode(b && b.n && b.share != null ? b.share.toFixed(b.share < 0.1 ? 3 : 2) + "%" : "–"));
+      var sm2 = el("span", "small num"); sm2.textContent = a && a.n && a.share != null ? (st.compare === "rank" ? "low ranks " : "was ") + a.share.toFixed(a.share < 0.1 ? 3 : 2) + "%" : ""; if (st.compare) sh.appendChild(sm2); tr.appendChild(sh);
+      if (st.compare) { var ds = cell("fade"), dd2 = shareDiff(a, b), dsv = el("span", "d num flat", dd2 == null ? "–" : (dd2 > 0 ? "+" : dd2 < 0 ? "−" : "") + Math.abs(dd2).toFixed(Math.abs(dd2) < 0.1 ? 3 : 2) + " pts");
+        if (dd2 != null) ds.title = "Play rate " + a.share.toFixed(3) + "% → " + b.share.toFixed(3) + "%";
+        ds.appendChild(dsv); tr.appendChild(ds); }
+      var gn = cell(); gn.textContent = b ? fmt(b.n) : "–"; var sm3 = el("span", "small num", a ? fmt(a.n) + (st.compare === "rank" ? " low ranks" : " before") : ""); if (st.compare) gn.appendChild(sm3); tr.appendChild(gn);
+      function toggle() { open[c.id] = !open[c.id]; body(); }
+      tr.addEventListener("click", toggle); tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      tb.appendChild(tr);
+      if (open[c.id]) tb.appendChild(detail(r));
+    });
+  }
+  function chrome() {
+    // PBE games have no ranks, and a set's first patch has no earlier patch to compare with
+    var pbe = isPbe(), noPrev = settings.prev === settings.cur;
+    $("minRank").disabled = pbe; $("lblRank").classList.toggle("off", pbe); $("lblRank").title = pbe ? "PBE games have no ranks. This comes back once the set is on live ranked." : ""; $("cmpRank").disabled = pbe; $("cmpRank").title = $("lblRank").title; $("cmpOn").disabled = noPrev;
+    if ((pbe && st.compare === "rank") || (noPrev && st.compare === "patch")) { st.compare = false; $("cmp").value = "0"; return loadAll(false); }
+    var A = meta.patches[0], B = meta.patches[1], ia = meta.patchInfo[A] || {}, ib = meta.patchInfo[B] || {};
+    $("vsOld").textContent = A; $("vsNew").textContent = B; $("vs").hidden = false; $("vsOld").hidden = $("vsArrow").hidden = !st.compare; $("cmpOn").textContent = "vs " + settings.prev;
+    var ranked = st.compare === "rank", timed = st.compare && st.compare !== "patch" && !ranked, lob = function (x) { return fmt(Math.round(x.boards / 8)); };
+    $("sub").textContent = setLabel() + ". " + (ranked ? "Ranked, patch " + settings.cur + ". Iron to Emerald against Master, Grandmaster and Challenger; the minimum rank setting doesn't apply here." + (ia.boards && ib.boards ? " " + lob(ia) + " lobbies at Emerald and below against " + lob(ib) + " at Master+." : "") + " Play rate is the share of all boards in that rank group." : (pbe ? "PBE, all games" : "Ranked, " + rankText()) + (timed ? ", patch " + settings.cur : "") + "." + (timed ? (ia.boards != null && ib.boards != null ? " " + lob(ib) + " lobbies in the " + B.toLowerCase() + " against " + lob(ia) + " in the " + A.toLowerCase() + "." : "") : st.compare ? (ia.boards && ib.boards ? " " + lob(ia) + " lobbies on " + A + " against " + lob(ib) + " on " + B + "." : "") : (ib.boards ? " " + lob(ib) + " lobbies on " + B + "." : "")) + " Play rate is the share of all boards in that sample.");
+    $("foot").textContent = "Placements come straight from the MetaTFT Data Explorer each time this page opens. A board counts when it contains every listed unit.";
+    $("bar").hidden = false;
+  }
+  function anyStyle() { for (var k in st.styles) if (st.styles[k]) return true; return false; }
+  function styles() {
+    var box = $("style"), seen = {}, list = [];
+    comps.forEach(function (c) { if (c.style && !seen[c.style]) { seen[c.style] = 1; list.push(String(c.style)); } });
+    list.sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); });
+    var key = list.join("|"); if (box.dataset.key === key) return; box.dataset.key = key;
+    Object.keys(st.styles).forEach(function (k) { if (!seen[k]) delete st.styles[k]; });
+    box.textContent = "";
+    list.forEach(function (t, i) {
+      var lab = el("label"), cb = el("input"); cb.type = "checkbox"; cb.id = "style-" + i; cb.checked = !!st.styles[t];
+      cb.addEventListener("change", function () { st.styles[t] = cb.checked; styleLabel(); body(); if (view === "trends") drawTrends(); });
+      lab.appendChild(cb); lab.appendChild(el("span", null, t));
+      lab.appendChild(el("span", "ct num", String(comps.filter(function (c) { return c.style === t; }).length)));
+      box.appendChild(lab);
+    });
+    var clr = el("button", "clear", "Show all types"); clr.type = "button";
+    clr.addEventListener("click", function () { st.styles = {}; box.querySelectorAll("input").forEach(function (x) { x.checked = false; }); styleLabel(); body(); if (view === "trends") drawTrends(); });
+    box.appendChild(clr); styleLabel();
+  }
+  function styleLabel() {
+    var on = Object.keys(st.styles).filter(function (k) { return st.styles[k]; });
+    $("styleSum").textContent = "Comp type: " + (on.length === 0 ? "all" : on.length === 1 ? on[0] : on.length + " selected");
+    $("styleDd").classList.toggle("on", on.length > 0);
+  }
+  function render() { if (!meta) return; styles(); head(); body(); manage(); if (view === "trends") trendsShown(); if (view === "units") drawUnits(); $("modeFull").setAttribute("aria-pressed", st.mode === "full"); $("modeCore").setAttribute("aria-pressed", st.mode === "core"); }
+
+  // controls
+    $("itemQ").addEventListener("input", highlightItems);
+  $("itemQ").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); var hit = $("itemGridBody").querySelector("button.hit"); if (hit) hit.click(); }
+    else if (e.key === "Escape") { e.target.value = ""; highlightItems(); }
+  });
+  $("itemClear").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
+  try { $("itemGrid").open = localStorage.getItem("tct.itemGrid") !== "closed"; } catch (e) {}
+  $("itemGrid").addEventListener("toggle", function () { try { localStorage.setItem("tct.itemGrid", $("itemGrid").open ? "open" : "closed"); } catch (e) {} });
+  $("itemClear").addEventListener("click", function () { un.items = []; itemsChanged(); });
+  $("itemOne").addEventListener("click", function () {
+    un.one = !un.one; try { localStorage.setItem("tct.itemOne", un.one ? "1" : "0"); } catch (e) {}
+    $("itemOne").setAttribute("aria-pressed", un.one ? "true" : "false");
+    if (un.one && un.items.length > 1) { un.items = un.items.slice(-1); itemsChanged(); } else itemSel();
+  });
+  [].forEach.call(document.querySelectorAll("#lblUnlock button"), function (b) { b.addEventListener("click", function () { un.unlock = b.dataset.u; [].forEach.call(document.querySelectorAll("#lblUnlock button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); drawUnits(); }); });
+  $("q").addEventListener("input", function (e) { st.q = e.target.value; if (meta) { body(); if (view === "units") drawUnits(); if (view === "trends") drawTrends(); } });
+  document.addEventListener("click", function (e) { var d = $("styleDd"); if (d.open && !d.contains(e.target)) d.open = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") $("styleDd").open = false; });
+  $("modeFull").addEventListener("click", function () { st.mode = "full"; save(); render(); });
+  $("modeCore").addEventListener("click", function () { st.mode = "core"; save(); render(); });
+  $("minGames").value = st.min ? String(st.min) : ""; $("minGames").addEventListener("input", function (e) { st.min = Math.max(0, Math.floor(+e.target.value) || 0); save(); render(); });
+
+  // views
+  var view = "comps";
+  function show(v, quiet) {
+    view = v === "manage" || v === "trends" || v === "units" ? v : "comps";
+    ["comps", "units", "trends", "manage"].forEach(function (k) { var on = k === view, id = k.charAt(0).toUpperCase() + k.slice(1); $("view" + id).hidden = !on; $("tab" + id).setAttribute("aria-selected", on ? "true" : "false"); });
+    $("bar").style.display = view === "manage" ? "none" : ""; $("lblCmp").hidden = $("fltDd").hidden = view === "trends"; document.querySelector(".wrap").classList.toggle("wide", view === "trends");
+    if (!quiet) { try { history.replaceState(null, "", "#" + view); } catch (e) {} }
+    $("modeSeg").hidden = $("styleDd").hidden = view === "units"; $("costSeg").hidden = $("lblUnlock").hidden = 
+    // "With vs without picked items" belongs to the Units tab; on the Comps and Trends tabs it shows as Off
+    $("cmpItems").hidden = $("cmpItems").disabled = view !== "units"; $("cmp").value = view === "units" && un && un.vsItems ? "items" : (st.compare || "0"); if (view === "units") $("fltDd").hidden = true;
+    $("q").placeholder = view === "units" ? "Search unit or trait" : "Search comp or unit"; $("q").setAttribute("aria-label", $("q").placeholder);
+    if (view === "trends" && meta) trendsShown();
+    if (view === "units" && meta) unitsShown(false);
+  }
+  $("mq").addEventListener("input", function () { if (meta) manage(); }); $("mtype").addEventListener("change", function () { if (meta) manage(); });
+  $("tabComps").addEventListener("click", function () { show("comps"); });
+  $("tabTrends").addEventListener("click", function () { show("trends"); });
+  $("tabUnits").addEventListener("click", function () { show("units"); });
+  $("tabManage").addEventListener("click", function () { show("manage"); });
+  window.addEventListener("hashchange", function () { show(location.hash.slice(1), true); });
+  show(location.hash.slice(1), true);
+
+  // team codes
+  // a team planner number shared by two units (it happens on PBE) can't be decoded, so it is left out
+  function unitTable() { var t = {}, dup = {}; Object.keys((meta && meta.units) || {}).forEach(function (id) { var u = meta.units[id]; if (t[u.code]) dup[u.code] = 1; t[u.code] = { id: id, name: u.name, cost: u.cost }; }); Object.keys(dup).forEach(function (c) { delete t[c]; }); return t; }
+  function decodeCode(text) {
+    // read the unit slots and ignore whatever follows them (the set name, or "None" from some planners)
+    var t = String(text).replace(/\s+/g, ""), w = t.slice(0, 2) === "01" ? 2 : 3, hex = (/^[0-9a-fA-F]*/.exec(t.slice(2)) || [""])[0].slice(0, 10 * w);
+    var by = unitTable(), us = [], bad = [], seen = {};
+    for (var i = 0; i < hex.length; i += w) { var n = parseInt(hex.slice(i, i + w), 16); if (!n) continue; if (!by[n]) { bad.push(hex.slice(i, i + w)); continue; } if (seen[by[n].id]) continue; seen[by[n].id] = 1; us.push({ name: by[n].name, id: by[n].id, cost: by[n].cost, stars: 1 }); }
+    if (bad.length) return { err: "Unknown or shared unit numbers: " + bad.join(", ") + ". The unit list may be out of date, or those numbers aren't settled yet on PBE. Leave the code empty and pick the units instead." };
+    if (!us.length) return { err: "That code has no units in it." };
+    return { units: us };
+  }
+  function encodeCode(units) {
+    var out = "02";
+    for (var i = 0; i < 10; i++) { var u = units[i], n = u && meta.units[u.id] ? meta.units[u.id].code : 0; out += ("000" + n.toString(16)).slice(-3); }
+    return out + meta.set;
+  }
+  function unitKey(units) { return (units || []).map(function (u) { return u.id; }).sort().join(","); }
+  function why(e) { return "That didn't save. This browser may be blocking or out of storage for this page."; }
+  function setMsg(id, text, kind) { var m = $(id); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+
+  $("impForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (busy) return;
+    if (!meta || !DB) { setMsg("impMsg", "The tracker's data hasn't loaded, so nothing can be imported yet.", "err"); return; }
+    var code = $("impCode").value.trim(), name = $("impName").value.trim(), type = $("impType").value.trim();
+    if (!name) { setMsg("impMsg", "Give the comp a name.", "err"); $("impName").focus(); return; }
+    if (!code) {
+      if (!Object.keys(meta.units || {}).length) { setMsg("impMsg", "The unit list for " + setLabel() + " hasn't loaded yet. Try again in a moment.", "err"); loadUnits(false); return; }
+      var nid = "custom-" + (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "comp") + "-" + Date.now().toString(36);
+      var placeholder = { id: nid, order: comps.reduce(function (m, c) { return Math.max(m, +c.order || 0); }, 0) + 1, title: name, style: type || "Other", url: "", units: [], teamCode: "", teamCodeTruncated: false };
+      edit = { id: nid, isNew: true, c: placeholder, title: name, style: type || "Other", units: [], err: "" }; delId = null; rowMsg = null;
+      $("impName").value = ""; setMsg("impMsg", "Pick the units for " + name + " below, then save.", ""); manage();
+      var er = document.querySelector(".mrow.editing"); if (er) er.scrollIntoView({ block: "center" });
+      return;
+    }
+    var d = decodeCode(code);
+    if (d.err) { setMsg("impMsg", d.err, "err"); return; }
+    var key = unitKey(d.units), dup = comps.filter(function (c) { return unitKey(c.units) === key; })[0];
+    if (dup) { setMsg("impMsg", "Those units are already tracked as " + dup.title + ".", "err"); return; }
+    var order = comps.reduce(function (m, c) { return Math.max(m, +c.order || 0); }, 0) + 1;
+    var id = "custom-" + (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "comp") + "-" + Date.now().toString(36);
+    var doc = { order: order, title: name, style: type || "Other", url: "", units: d.units, teamCode: encodeCode(d.units), teamCodeTruncated: false, stats: {}, needsStats: true };
+    busy = true; $("impGo").disabled = true; setMsg("impMsg", "Importing…");
+    DB.doc("comps/" + id).set(doc).then(function () {
+      busy = false; $("impGo").disabled = false; $("impCode").value = ""; $("impName").value = "";
+      setMsg("impMsg", "Imported " + name + " with " + d.units.length + " units. Its stats are being pulled now.", "ok");
+    }, function (err) { busy = false; $("impGo").disabled = false; setMsg("impMsg", why(err), "err"); });
+  });
+
+  // manage list
+  var COMP_TYPES = ["1-Cost Reroll", "2-Cost Reroll", "3-Cost Reroll", "4-Cost Fast 8", "Fast 9", "Other"];
+  // the comp type choices: the standard ones, plus any other type a saved comp already uses
+  function typeChoices() { var out = COMP_TYPES.slice(); comps.forEach(function (c) { if (c.style && out.indexOf(c.style) < 0) out.splice(out.length - 1, 0, c.style); }); return out; }
+  function fillTypes(sel, value) { sel.textContent = ""; var list = typeChoices(); if (value && list.indexOf(value) < 0) list.splice(list.length - 1, 0, value); list.forEach(function (t) { var o = el("option", null, t); o.value = t; sel.appendChild(o); }); sel.value = value && list.indexOf(value) >= 0 ? value : list[0]; }
+  function manage() {
+    var box = $("mlist"); box.textContent = "";
+    var seen = {};
+    comps.forEach(function (c) { if (c.style) seen[c.style] = 1; });
+    var it = $("impType"), itKeep = it.value; if (it.dataset.key !== typeChoices().join("|")) { it.dataset.key = typeChoices().join("|"); fillTypes(it, itKeep); }
+    var ms = $("mtype"), keep = ms.value, types = Object.keys(seen).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); });
+    if (ms.dataset.key !== types.join("|")) { ms.dataset.key = types.join("|"); while (ms.options.length > 1) ms.remove(1); types.forEach(function (t) { var o = el("option", null, t); o.value = t; ms.appendChild(o); }); ms.value = seen[keep] ? keep : ""; }
+    var mq = $("mq").value.trim().toLowerCase(), mt = ms.value;
+    var mshown = comps.filter(function (c) { if (edit && edit.id === c.id) return true; if (mt && c.style !== mt) return false; return !mq || (c.title + " " + (c.units || []).map(function (u) { return u.name; }).join(" ")).toLowerCase().indexOf(mq) >= 0; });
+    $("mcount").textContent = "Tracked comps (" + (mshown.length === comps.length ? comps.length : mshown.length + " of " + comps.length) + ")";
+    if (edit && edit.isNew) box.appendChild(editRow(edit.c));
+    if (!comps.length) { if (!(edit && edit.isNew)) box.appendChild(el("p", "msg", "No comps for " + setLabel() + " yet. Add one above.")); return; }
+    if (!mshown.length) { box.appendChild(el("p", "msg", "No comps match that search.")); return; }
+    mshown.slice().sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); }).forEach(function (c) { box.appendChild(edit && edit.id === c.id ? editRow(c) : viewRow(c)); });
+  }
+  function viewRow(c) {
+    var row = el("div", "mrow"), info = el("div");
+    info.appendChild(el("span", "name", c.title)); info.appendChild(el("span", "style", c.style));
+    var us = el("div", "units"); (c.units || []).forEach(function (u) { us.appendChild(unitChip(u)); }); info.appendChild(us);
+    if (rowMsg && rowMsg.id === c.id) info.appendChild(el("p", "msg " + rowMsg.kind, rowMsg.text));
+    row.appendChild(info);
+    var acts = el("div", "acts");
+    if (delId === c.id) {
+      acts.appendChild(el("span", "msg", "Delete this comp and its stats?"));
+      var yes = el("button", "btn danger", "Delete"), no = el("button", "btn", "Keep"); yes.type = no.type = "button"; yes.disabled = busy;
+      yes.addEventListener("click", function () {
+        if (busy) return; busy = true; manage();
+        DB.doc("comps/" + c.id).delete().then(function () { busy = false; delId = null; rowMsg = null; manage(); }, function (err) { busy = false; delId = null; rowMsg = { id: c.id, kind: "err", text: why(err) }; manage(); });
+      });
+      no.addEventListener("click", function () { delId = null; manage(); });
+      acts.appendChild(yes); acts.appendChild(no);
+    } else {
+      var ed = el("button", "btn", "Edit"), del = el("button", "btn danger", "Delete"); ed.type = del.type = "button";
+      ed.addEventListener("click", function () { edit = { id: c.id, title: c.title, style: c.style, units: (c.units || []).map(function (u) { return { name: u.name, id: u.id, cost: u.cost, stars: u.stars || 1 }; }), err: "" }; delId = null; rowMsg = null; manage(); });
+      del.addEventListener("click", function () { delId = c.id; edit = null; rowMsg = null; manage(); });
+      acts.appendChild(ed); acts.appendChild(del);
+    }
+    row.appendChild(acts); return row;
+  }
+  function editRow(c) {
+    var row = el("div", "mrow editing"), f = el("div", "fields");
+    var l1 = el("label", null, "Name"), i1 = el("input", "fld"); i1.type = "text"; i1.id = "edName"; i1.maxLength = 60; i1.value = edit.title; i1.addEventListener("input", function () { edit.title = i1.value; }); l1.appendChild(i1);
+    var l2 = el("label", null, "Comp type"), i2 = el("select", "fld"); i2.id = "edType"; fillTypes(i2, edit.style); edit.style = i2.value; i2.addEventListener("change", function () { edit.style = i2.value; }); l2.appendChild(i2);
+    f.appendChild(l1); f.appendChild(l2); row.appendChild(f);
+    var ued = el("div", "ued");
+    edit.units.forEach(function (u, i) {
+      var uc = el("span", "uc"); uc.appendChild(unitChip({ id: u.id, name: u.name, cost: u.cost, stars: 1 }));
+      var star = el("button", null, "★" + u.stars); star.type = "button"; star.title = "Change star level";
+      star.addEventListener("click", function () { u.stars = u.stars >= 3 ? 1 : u.stars + 1; manage(); });
+      var rm = el("button", null, "Remove"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + u.name);
+      rm.addEventListener("click", function () { edit.units.splice(i, 1); manage(); });
+      uc.appendChild(star); uc.appendChild(rm); ued.appendChild(uc);
+    });
+    row.appendChild(ued);
+    var have = {}; edit.units.forEach(function (u) { have[u.id] = 1; });
+    // every unit as a picture, one row per cost: click to add it to the comp, click again to take it out
+    var addu = el("div", "upick"), byCost = {};
+    Object.keys(meta.units || {}).forEach(function (id) { var u = meta.units[id]; (byCost[u.cost] = byCost[u.cost] || []).push({ id: id, name: u.name, cost: u.cost }); });
+    Object.keys(byCost).map(Number).sort(function (a, b) { return a - b; }).forEach(function (cost) {
+      var line = el("div", "uprow"); line.appendChild(el("span", "upc", cost + "-cost"));
+      byCost[cost].sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (u) {
+        var b = el("button"); b.type = "button"; b.title = u.name; b.setAttribute("aria-label", (have[u.id] ? "Remove " : "Add ") + u.name); b.setAttribute("aria-pressed", have[u.id] ? "true" : "false");
+        b.style.setProperty("--c", "var(--c" + (cost >= 1 && cost <= 5 ? cost : cost > 5 ? 5 : 1) + ")");
+        var im = el("img"); im.src = "https://cdn.metatft.com/file/metatft/champions/" + u.id.toLowerCase() + ".png"; im.alt = ""; im.loading = "lazy"; b.appendChild(im);
+        im.addEventListener("error", function () { b.replaceChild(el("span", "upn", u.name), im); });
+        b.addEventListener("click", function () {
+          var at = -1; edit.units.forEach(function (x, i) { if (x.id === u.id) at = i; });
+          if (at >= 0) edit.units.splice(at, 1); else edit.units.push({ name: u.name, id: u.id, cost: u.cost, stars: 1 });
+          manage();
+        });
+        line.appendChild(b);
+      });
+      addu.appendChild(line);
+    });
+    row.appendChild(addu);
+    var changed = unitKey(edit.units) !== unitKey(c.units);
+    if (changed && !edit.isNew) row.appendChild(el("p", "msg", "The units changed, so saving pulls fresh stats for this comp."));
+    if (edit.err) row.appendChild(el("p", "msg err", edit.err));
+    var acts = el("div", "acts"), ok = el("button", "btn go", edit.isNew ? "Save comp" : "Save changes"), no = el("button", "btn", "Cancel"); ok.type = no.type = "button"; ok.disabled = busy;
+    ok.addEventListener("click", function () {
+      if (busy) return;
+      var name = edit.title.trim();
+      if (!name) { edit.err = "Give the comp a name."; manage(); return; }
+      if (!edit.units.length) { edit.err = "A comp needs at least one unit."; manage(); return; }
+      var key = unitKey(edit.units), dup = comps.filter(function (x) { return x.id !== c.id && unitKey(x.units) === key; })[0];
+      if (dup) { edit.err = "Those units are already tracked as " + dup.title + "."; manage(); return; }
+      var doc = JSON.parse(JSON.stringify(c)); delete doc.id;
+      doc.title = name; doc.style = edit.style.trim() || "Other"; doc.units = edit.units.map(function (u) { return { name: u.name, id: u.id, cost: u.cost, stars: u.stars }; });
+      doc.teamCode = encodeCode(doc.units); doc.teamCodeTruncated = doc.units.length > 10;
+      if (changed) { doc.stats = {}; doc.needsStats = true; }
+      busy = true; edit.err = ""; manage();
+      DB.doc("comps/" + c.id).set(doc).then(function () { busy = false; edit = null; rowMsg = { id: c.id, kind: "ok", text: "Saved." }; manage(); }, function (err) { busy = false; edit.err = why(err); manage(); });
+    });
+    no.addEventListener("click", function () { edit = null; manage(); });
+    acts.appendChild(ok); acts.appendChild(no); row.appendChild(acts);
+    return row;
+  }
+
+  // ---- local data: comps live in this browser, stats come from MetaTFT on open
+  var API = "https://api-hc.metatft.com/tft-explorer-api/total?formatnoarray=true&compact=true&";
+  // which MetaTFT queue the numbers come from: ranked live games, or PBE (where every game is unranked)
+  function isPbe() { return settings.queue === "PBE"; }
+  function qp() { return "queue=" + (isPbe() ? "PBE" : "1100") + "&"; }
+  function rq(rank) { return isPbe() ? "" : "&rank=" + (rank || rankList()); }
+  var RANKS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"];
+  var UNITS_URL = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json";
+  var TTL_CUR = 15 * 60000, TTL_PREV = 24 * 3600000, POOL = 6;
+  var LS = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+  var settings = LS.get("tct.settings", null) || { prev: "current", cur: "current", set: "TFTSet19" };
+  if (["auto", "live", "pbe"].indexOf(settings.server) < 0) settings.server = "auto";
+  if (settings.queue !== "PBE") settings.queue = "1100";
+  if (RANKS.indexOf(settings.rank) < 0) settings.rank = "PLATINUM";
+  function rankList() { return RANKS.slice(RANKS.indexOf(settings.rank)).join(","); }
+  function rankName(r) { return r.charAt(0) + r.slice(1).toLowerCase(); }
+  function rankText() { return rankName(settings.rank) + (settings.rank === "CHALLENGER" ? " only" : " and above"); }
+  var cache = LS.get("tct.cache", {}), run = 0, progress = { done: 0, total: 0, failed: 0, at: null };
+  Object.keys(cache).forEach(function (k) { if (!cache[k] || Date.now() - cache[k].t > 14 * 24 * 3600000) delete cache[k]; });
+  function patchQuery(label) {
+    if (label === "current") return "patch=current";
+    // "18.5c" is split into patch=18.5 and b_patch=c; anything else is sent to MetaTFT exactly as typed
+    var t = String(label).trim(), m = /^(\d+\.\d+)([a-z]+)$/i.exec(t);
+    return m ? "patch=" + m[1] + "&b_patch=" + m[2].toLowerCase() : "patch=" + encodeURIComponent(t);
+  }
+  function validPatch(label) { return String(label == null ? "" : label).trim() !== ""; }
+  function cacheKey(patch, days, ids, rank) { return settings.set + "|" + (isPbe() ? "PBE" : (rank || settings.rank)) + "|" + patchQuery(patch) + "|" + days + "|" + ids.slice().sort().join(","); }
+  var saveCacheTimer = null;
+  function saveCache() { clearTimeout(saveCacheTimer); saveCacheTimer = setTimeout(function () { LS.set("tct.cache", cache); }, 400); }
+  window.addEventListener("pagehide", function () { clearTimeout(saveCacheTimer); LS.set("tct.cache", cache); });
+  function cached(patch, days, ids, rank) { var e = cache[cacheKey(patch, days, ids, rank)]; return e ? e.pc : null; }
+  // one MetaTFT query: placement counts 1st..8th for boards holding all the given units
+  var queue = [], active = 0;
+  function pump() {
+    while (active < POOL && queue.length) (function (job) {
+      active++;
+      fetch(job.url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) {
+        var pc = j && j.data && j.data[0] && j.data[0].placement_count;
+        if (!Array.isArray(pc) || pc.length !== 8) throw new Error("unexpected response");
+        job.ok(pc.map(Number));
+      }).catch(job.fail).then(function () { active--; pump(); });
+    })(queue.shift());
+  }
+  var inflight = {};
+  // rank: an explicit comma list of ranks for this query; left out, it is the minimum-rank setting
+  function rawPC(patch, days, ids, force, rank) {
+    var k = cacheKey(patch, days, ids, rank), e = cache[k], ttl = patch === settings.cur ? TTL_CUR : TTL_PREV;
+    if (!force && e && Date.now() - e.t < ttl) return Promise.resolve(e.pc);
+    if (inflight[k]) return inflight[k];
+    var p = new Promise(function (ok, fail) {
+      queue.push({ url: API + qp() + patchQuery(patch) + "&days=" + days + rq(rank) + ids.map(function (id) { return "&unit_unique=" + encodeURIComponent(id) + "-1"; }).join(""), ok: function (pc) { cache[k] = { pc: pc, t: Date.now() }; saveCache(); ok(pc); }, fail: fail });
+      pump();
+    });
+    inflight[k] = p; function clear() { delete inflight[k]; } p.then(clear, clear);
+    return p;
+  }
+  function idsOf(c, core) { return (c.units || []).filter(function (u) { return !core || !(u.cost >= 5); }).map(function (u) { return u.id; }); }
+  function hasCore(c) { var n = idsOf(c, true).length; return n > 0 && n < (c.units || []).length; }
+  // The two sides being shown. A patch comparison reads each patch whole. A time comparison stays on the
+  // current patch: MetaTFT only offers "last N days", so the earlier window is (last 2N days) minus (last N days).
+  function sides() {
+    var x = fx();
+    // rank comparison: current patch, low ranks against high ranks, ignoring the minimum-rank setting
+    if (st.compare === "rank") return [{ label: "Emerald and below", patch: settings.cur, days: 30, x: x, rank: "IRON,BRONZE,SILVER,GOLD,PLATINUM,EMERALD" }, { label: "Master+", patch: settings.cur, days: 30, x: x, rank: "MASTER,GRANDMASTER,CHALLENGER" }];
+    var k = st.compare && st.compare !== "patch" ? +st.compare : 0;
+    if (k) return [{ label: k === 1 ? "Day before" : "Prior " + k + " days", patch: settings.cur, days: 2 * k, minus: k, x: x }, { label: k === 1 ? "Last day" : "Last " + k + " days", patch: settings.cur, days: k, x: x }];
+    return [{ label: settings.prev, patch: settings.prev, days: 30, x: x }, { label: settings.cur, patch: settings.cur, days: 30, x: x }];
+  }
+  function wanted() { var s = sides(); return st.compare ? s : [s[1]]; }
+  function minus(a, b) { return a.map(function (v, i) { return Math.max(0, v - (b[i] || 0)); }); }
+  function sidePC(s, ids, force) { return s.minus ? Promise.all([rawPC(s.patch, s.days + s.x, ids, force, s.rank), rawPC(s.patch, s.minus + s.x, ids, force, s.rank)]).then(function (r) { return minus(r[0], r[1]); }) : rawPC(s.patch, s.days + s.x, ids, force, s.rank); }
+  function cachedSide(s, ids) { var a = cached(s.patch, s.days + s.x, ids, s.rank); if (!a) return null; if (!s.minus) return a; var b = cached(s.patch, s.minus + s.x, ids, s.rank); return b ? minus(a, b) : null; }
+  // board filters for the Comps tab: a from-to range on each of MetaTFT's count filters, sent with every comp and total query
+  var FKEYS = ["items", "emblems", "artifacts", "radiant", "level"], FNAMES = { items: "Normal items", emblems: "Emblems", artifacts: "Artifacts", radiant: "Radiant items", level: "Player level" };
+  st.flt = {}; st.emb = "";
+  function fx() { var out = ""; FKEYS.forEach(function (k) { var f = st.flt[k]; if (f) out += axq(AXES[k], f[0] == null ? (AXES[k].floor || 0) : f[0], f[1] == null ? (AXES[k].list ? AXES[k].cap : 99) : f[1]); }); if (st.emb) out += "&item_unique=" + encodeURIComponent(st.emb) + "-1"; return out; }
+  // MetaTFT takes the count filters as "from-to" and player level as a comma list
+  function axq(a, lo, hi) { if (!a.list) return "&" + a.param + "=" + lo + "-" + hi; var v = []; for (var n = Math.max(lo, a.floor || 0); n <= Math.min(hi, a.cap); n++) v.push(n); return "&" + a.param + "=" + (v.length ? v.join(",") : lo); }
+  function axWhat(a, lo, hi) { return a.list ? "at level " + (lo === hi ? lo : lo + " to " + hi) : "with " + (lo === hi ? lo : lo + " to " + hi) + " " + a.word + " on the team"; }
+  function fromCache(c) {
+    var S = sides(), st2 = {}; st2[S[0].label] = {}; st2[S[1].label] = {};
+    wanted().forEach(function (s) { var f = cachedSide(s, idsOf(c, false)); if (f) st2[s.label].full = f; if (hasCore(c)) { var k = cachedSide(s, idsOf(c, true)); if (k) st2[s.label].core = k; } });
+    c.stats = st2;
+  }
+  var paintTimer = null;
+  function paint() { clearTimeout(paintTimer); paintTimer = setTimeout(function () { body(); status(); }, 120); }
+  function loadComp(c, force, mine) {
+    var jobs = [];
+    c._state = "loading"; fromCache(c);
+    wanted().forEach(function (s) { jobs.push(sidePC(s, idsOf(c, false), force)); if (hasCore(c)) jobs.push(sidePC(s, idsOf(c, true), force)); });
+    return Promise.all(jobs).then(function () { if (mine !== run) return; fromCache(c); c._state = "ok"; progress.done++; paint(); },
+      function () { if (mine !== run) return; fromCache(c); c._state = "error"; progress.done++; progress.failed++; paint(); });
+  }
+  function boards(pc) { return pc.reduce(function (x, y) { return x + y; }, 0); }
+  function loadAll(force) {
+    var mine = ++run, S = sides(), A = S[0].label, B = S[1].label;
+    queue.splice(0).forEach(function (job) { job.fail(new Error("cancelled")); });
+    progress = { done: 0, total: comps.length, failed: 0, at: null, totalsFailed: false };
+    meta.patches = [A, B]; meta.patchInfo = {}; meta.patchInfo[A] = { boards: null }; meta.patchInfo[B] = { boards: null };
+    wanted().forEach(function (s) { var t = cachedSide(s, []); if (t) meta.patchInfo[s.label].boards = boards(t); });
+    comps.forEach(function (c) { c._state = "loading"; fromCache(c); });
+    chrome(); render(); status();
+    var totals = Promise.all(wanted().map(function (s) { return sidePC(s, [], force).then(function (pc) { if (mine !== run) return; meta.patchInfo[s.label].boards = boards(pc); }); }))
+      .then(function () { if (mine === run) { chrome(); paint(); } }, function () { if (mine === run) { progress.totalsFailed = true; paint(); } });
+    tr.key = null; if (view === "trends") loadTrends(force);
+    un.key = null; if (view === "units") unitsShown(force);
+    return Promise.all(comps.map(function (c) { return loadComp(c, force, mine); }).concat([totals])).then(function () { if (mine !== run) return; progress.at = new Date(); status(); body(); });
+  }
+  // ---- units: every unit on its own, from one MetaTFT query per side. Rows come back as "<unit>-<copies>";
+  // the "-1" row is every board that fields the unit at all.
+  var un = { one: (function () { try { return localStorage.getItem("tct.itemOne") === "1"; } catch (e) { return false; } })(), vsItems: false, items: [], traits: {}, unlock: "", boards: {}, key: null, run: 0, loading: false, err: false, sides: {}, sort: "avgB", dir: 1, cost: {}, open: {}, extra: {} }, rowMem = {};
+  function rowsFetch(ep, patch, days, rank, force) {
+    var k = settings.set + "|" + (isPbe() ? "PBE" : (rank || settings.rank)) + "|" + patchQuery(patch) + "|" + days + "|" + ep, e = rowMem[k], ttl = patch === settings.cur ? TTL_CUR : TTL_PREV;
+    if (!force && e && Date.now() - e.t < ttl) return e.p;
+    var p = fetch(API.replace("total?", ep.replace(/^([^?]*).*$/, "$1") + "?") + qp() + patchQuery(patch) + "&days=" + days + rq(rank) + (ep.indexOf("?") >= 0 ? "&" + ep.split("?")[1] : ""))
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { if (!j || !Array.isArray(j.data)) throw new Error("unexpected response"); var out = {}, field = ep.replace(/[?/].*$/, ""); j.data.forEach(function (row) { var key = row[field] != null ? row[field] : row[Object.keys(row).filter(function (x) { return x !== "placement_count"; })[0]]; if (key != null && Array.isArray(row.placement_count)) out[key] = row.placement_count.map(Number); }); return out; });
+    rowMem[k] = { t: Date.now(), p: p }; p.catch(function () { delete rowMem[k]; });
+    return p;
+  }
+  // a side of the comparison, as a map of row key -> placement counts; time windows subtract the shorter window from the longer
+  function sideRows(ep, s, force) {
+    if (!s.minus) return rowsFetch(ep, s.patch, s.days + s.x, s.rank, force);
+    return Promise.all([rowsFetch(ep, s.patch, s.days + s.x, s.rank, force), rowsFetch(ep, s.patch, s.minus + s.x, s.rank, force)]).then(function (r) { var out = {}; Object.keys(r[0]).forEach(function (k) { out[k] = r[1][k] ? minus(r[0][k], r[1][k]) : r[0][k]; }); return out; });
+  }
+  function unitKeyNow() { return [settings.set, settings.queue, settings.cur, settings.prev, settings.rank, ucmp(), un.items.join(",")].join("|"); }
+  // the units tab's comparison: "items" (each unit with the picked items vs without them) takes over from the Compare menu while it's on
+  function ucmp() { return un.vsItems ? (un.items.length ? "items" : false) : st.compare; }
+  // the Comps tab's board filters don't apply to single units, so the units tab reads the sides without them
+  function usides() {
+    var S = sides().map(function (s) { var o = {}; for (var k in s) o[k] = s[k]; o.x = ""; return o; });
+    if (ucmp() !== "items") return S;
+    var w = {}, wo = {}; for (var k in S[1]) { w[k] = S[1][k]; wo[k] = S[1][k]; } wo.label = "Any 3 items"; w.label = "3 items with the picked ones"; return [wo, w];
+  }
+  function uwanted() { var s = usides(); return ucmp() ? s : [s[1]]; }
+  function unitsShown(force) { if (!force && un.key === unitKeyNow() && (un.loading || Date.now() - un.t < TTL_CUR)) { drawUnits(); return; } loadUnitsTab(force); }
+  function loadUnitsTab(force) {
+    // the table keeps showing the previous numbers (dimmed) until the new ones are all in, so it doesn't empty out or jump
+    var mine = ++un.run, NS = {}, NB = {}, NR = null; un.key = unitKeyNow(); un.loading = true; un.err = false; un.t = Date.now(); drawUnits();
+    // with an item picked, each unit's numbers are its boards holding that item: MetaTFT's unit-item pairs ("<unit>-1&<item>-1"),
+    // read from boards that have the item somewhere so the pairs for that item aren't crowded out of the response
+    // Two or three items (or the same item twice): the units holding the first item are the candidates, and each candidate is then
+    // counted exactly with MetaTFT's unit_item_unique filter ("<unit>-1&<item>-<copies>", one per item, all must hold).
+    var want = {}; un.items.forEach(function (id) { want[id] = (want[id] || 0) + 1; });
+    var wantIds = Object.keys(want), first = un.items[0];
+    function unitMap(s) {
+      if (!first) return sideRows("units_unique", s, force);
+      return sideRows("unit_items_unique?item_unique=" + encodeURIComponent(first) + "-1", s, force).then(function (m) {
+        var pairs = {}; Object.keys(m).forEach(function (k) { var x = /^(.*)-1&(.*)-(\d+)$/.exec(k); if (x && x[2] === first && +x[3] === want[first]) pairs[x[1]] = m[k]; });
+        if (wantIds.length === 1) { var out1 = {}; Object.keys(pairs).forEach(function (u) { out1[u + "-1"] = pairs[u]; }); return out1; }
+        var cands = Object.keys(pairs), out = {};
+        return Promise.all(cands.map(function (u) {
+          var x = wantIds.map(function (id) { return "&unit_item_unique=" + encodeURIComponent(u + "-1&" + id + "-" + want[id]); }).join(""), s2 = {}; for (var k in s) s2[k] = s[k]; s2.x = x;
+          return sidePC(s2, [], force).then(function (pc) { if (boards(pc)) out[u + "-1"] = pc; });
+        })).then(function () { return out; });
+      });
+    }
+    var load = ucmp() === "items"
+      // Full builds only: "with" is the unit holding 3 items including the picked ones, and the comparison is the unit holding
+      // any 3 items. Item counts come from MetaTFT's "<unit>-1_<stars>_<items>" rows, per unit.
+      ? (function () { var S = usides(), s = S[1]; return Promise.all([unitMap(s), sidePC(s, [], force)]).then(function (r) {
+          if (mine !== un.run) return;
+          function byN(m, u) { var o = {}; Object.keys(m).forEach(function (k) { var x = /^(.*)-1_\d+_(\d+)$/.exec(k); if (!x || x[1] !== u) return; var a = o[x[2]] || (o[x[2]] = [0, 0, 0, 0, 0, 0, 0, 0]); m[k].forEach(function (v, j) { a[j] += v; }); }); return o; }
+          var wo = {}, raw = {}, wi = {};
+          return Promise.all(Object.keys(r[0]).map(function (k) {
+            var u = k.replace(/-1$/, ""), uid = encodeURIComponent(u), hf = wantIds.map(function (id) { return "&unit_item_unique=" + encodeURIComponent(u + "-1&" + id + "-" + want[id]); }).join("");
+            return Promise.all([sideRows("unit_tier_numitems_unique?unit_unique=" + uid + "-1", s, force), sideRows("unit_tier_numitems_unique?unit_unique=" + uid + "-1" + hf, s, force)]).then(function (q) {
+              var pcW = byN(q[1], u)["3"], pcAll = byN(q[0], u)["3"];
+              if (pcW && pcAll && tally(pcW).n) { wi[k] = pcW; wo[k] = pcAll; raw[k] = tally(pcAll).n; }
+            }, function () {});
+          })).then(function () { if (mine !== un.run) return; NS[S[1].label] = wi; NS[S[0].label] = wo; NR = raw; NB[S[0].label] = NB[S[1].label] = boards(r[1]); });
+        }); })()
+      : Promise.all(uwanted().map(function (s) { return Promise.all([unitMap(s), sidePC(s, [], force)]).then(function (r) { if (mine === un.run) { NS[s.label] = r[0]; NB[s.label] = boards(r[1]); } }); }));
+    load
+      .then(function () { if (mine !== un.run) return; un.sides = NS; un.boards = NB; un.rawWo = NR; un.has = true; un.loading = false; drawUnits(); }, function () { if (mine !== un.run) return; un.loading = false; un.err = true; drawUnits(); });
+  }
+  function prettyId(id) { return id.replace(/^DA_/, "").replace(/^\d+_/, "").replace(/\d+$/, "").replace(/_/g, " "); }
+  function unitInfo(id) { var u = meta.units && meta.units[id]; return u ? { name: u.name, cost: u.cost, traits: u.traits || [], unlock: u.unlock || "" } : { name: prettyId(id), cost: 0, traits: [], unlock: "" }; }
+  function rawFix(k, a) { if (a && ucmp() === "items" && un.rawWo && un.rawWo[k] != null) { var bd = (un.boards || {})[usides()[0].label]; a.n = un.rawWo[k]; a.share = bd ? 100 * a.n / bd : null; } return a; }
+  function unitRows() {
+    var S = usides(), A = S[0].label, B = S[1].label, ma = un.sides[A] || {}, mb = un.sides[B] || {}, known = meta.units && Object.keys(meta.units).length;
+    var ids = {}; [ma, mb].forEach(function (m) { Object.keys(m).forEach(function (k) { var x = /^(.*)-1$/.exec(k); if (x) ids[x[1]] = 1; }); });
+    var q = st.q.trim().toLowerCase(), anyCost = Object.keys(un.cost).some(function (c) { return un.cost[c]; });
+    return Object.keys(ids).filter(function (id) { return !known || meta.units[id]; }).map(function (id) {
+      var info = unitInfo(id);
+      return { id: id, name: info.name, cost: info.cost, traits: info.traits, unlock: info.unlock, p: { a: ucmp() && ma[id + "-1"] ? rawFix(id + "-1", stat(ma[id + "-1"], (un.boards || {})[A])) : null, b: mb[id + "-1"] ? stat(mb[id + "-1"], (un.boards || {})[B]) : null } };
+    }).filter(function (r) {
+      if (anyCost && !un.cost[r.cost]) return false;
+      if ((un.unlock === "only" && !r.unlock) || (un.unlock === "hide" && r.unlock)) return false;
+      if (st.min && (!r.p.b || r.p.b.n < st.min)) return false;
+      var tsel = Object.keys(un.traits); if (tsel.length && !r.traits.some(function (t) { return un.traits[t]; })) return false;
+      if (q && (r.name + " " + r.traits.join(" ")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  var UCOLS = [
+    { k: "name", t: "Unit", l: 1 }, { k: "cost", t: "Cost" },
+    { k: "avgA", t: function () { return ucmp() === "items" ? "Avg any 3 items" : "Avg " + meta.patches[0]; }, cmp: 1 }, { k: "avgB", t: function () { return ucmp() === "items" ? "Avg with items" : ucmp() ? "Avg " + meta.patches[1] : "Avg place"; } },
+    { k: "dAvg", t: "Change", cmp: 1 }, { k: "t4", t: "Top 4" }, { k: "win", t: "Win" }, { k: "share", t: "Play rate" }, { k: "dShare", t: "Play rate change", cmp: 1 }, { k: "n", t: "Games" }
+  ];
+  function uval(r, k) { if (k === "name") return r.name.toLowerCase(); if (k === "cost") return r.cost; return val({ c: {}, p: r.p }, k); }
+  function costSeg() {
+    var box = $("costSeg"), costs = {}; Object.keys(meta.units || {}).forEach(function (id) { costs[meta.units[id].cost] = 1; });
+    var list = Object.keys(costs).map(Number).sort(function (a, b) { return a - b; }), key = list.join(",");
+    if (box.dataset.key === key) { box.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", !!un.cost[b.dataset.c]); }); return; }
+    box.dataset.key = key; box.textContent = "";
+    list.forEach(function (c) { var b = el("button", null, c + "-cost"); b.type = "button"; b.dataset.c = c; b.setAttribute("aria-pressed", !!un.cost[c]); b.addEventListener("click", function () { un.cost[c] = !un.cost[c]; drawUnits(); }); box.appendChild(b); });
+  }
+  // the Trait list holds every trait on this set's units, alphabetical
+  // clickable traits; several can be on at once, and a unit shows if it has any of them
+  // a trait's icon from MetaTFT's CDN, named after the trait's ID; nothing if the set data doesn't know the trait
+  function traitIcon(name) {
+    var id = meta.traitIds && meta.traitIds[name]; if (!id) return null;
+    var w = el("span", "ti"), im = el("img"); w.title = name; w.setAttribute("role", "img"); w.setAttribute("aria-label", name);
+    im.src = "https://cdn.metatft.com/file/metatft/traits/" + id.toLowerCase() + ".png"; im.alt = ""; im.loading = "lazy";
+    im.addEventListener("error", function () { w.replaceWith(el("span", "small", name)); }); w.appendChild(im); return w;
+  }
+  function lockIcon(text) {
+    var s2 = el("span", "lock"); s2.title = "Unlockable: " + text; s2.setAttribute("role", "img"); s2.setAttribute("aria-label", "Unlockable: " + text);
+    s2.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+    return s2;
+  }
+  function traitSel() {
+    var box = $("traitBox"), seen = {}; Object.keys(meta.units || {}).forEach(function (id) { (meta.units[id].traits || []).forEach(function (t) { seen[t] = 1; }); });
+    Object.keys(un.traits).forEach(function (t) { if (!seen[t]) delete un.traits[t]; });
+    var list = Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); }), key = list.join("|");
+    if (box.dataset.key !== key) {
+      box.dataset.key = key; box.textContent = "";
+      list.forEach(function (t) { var b = el("button"); var ic = traitIcon(t); if (ic) b.appendChild(ic); b.appendChild(document.createTextNode(t)); b.type = "button"; b.dataset.t = t; b.addEventListener("click", function () { un.traits[t] = !un.traits[t]; if (!un.traits[t]) delete un.traits[t]; drawUnits(); }); box.appendChild(b); });
+      var c = el("button", "clear", "Clear traits"); c.type = "button"; c.addEventListener("click", function () { un.traits = {}; drawUnits(); }); box.appendChild(c);
+    }
+    box.querySelectorAll("button[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", un.traits[b.dataset.t] ? "true" : "false"); });
+    box.querySelector(".clear").hidden = !Object.keys(un.traits).length;
+  }
+  // the Holding picker: type to search craftable items, radiants, artifacts and emblems; up to 3, the same item can be picked twice
+  var KIND_LABEL = { craft: "Craftable", radiant: "Radiant", artifact: "Artifact", emblem: "Emblem" }, pickList = [], pickNames = {}, pickAt = 0;
+  function itemSel() {
+    setData(false).then(function (d) {
+      pickNames = d.items || {};
+      pickList = Object.keys(d.kinds || {}).filter(function (id) { return KIND_LABEL[d.kinds[id]] && d.items[id]; }).map(function (id) { return { id: id, name: itemName(id, d.items), kind: d.kinds[id] }; })
+        .sort(function (a, b) { return a.name.localeCompare(b.name); });
+      itemGrid();
+      var box = $("itemChips"); box.textContent = "";
+      un.items.forEach(function (id, i) {
+        var b = el("button", "pk"); b.type = "button"; b.title = "Remove " + itemName(id, pickNames); var im = el("img"); im.src = itemImg(id); im.alt = "";
+        b.removeAttribute("title"); b.setAttribute("data-item", id); b.setAttribute("aria-label", "Remove " + itemName(id, pickNames)); b.appendChild(im);
+        b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); un.items.splice(i, 1); itemsChanged(); }); box.appendChild(b);
+      });
+      $("itemClear").disabled = !un.items.length;
+    }, function () {});
+  }
+  // every item as a clickable picture, grouped by type; click to add or remove (up to 3); the panel folds away
+  function itemGrid() {
+    var body = $("itemGridBody"), key = settings.set + "|" + pickList.length;
+    if (body.dataset.key !== key) {
+      body.dataset.key = key; body.textContent = "";
+      [["craft", "Craftable"], ["radiant", "Radiant"], ["artifact", "Artifacts"], ["emblem", "Emblems"]].forEach(function (g) {
+        var list = pickList.filter(function (x) { return x.kind === g[0]; }); if (!list.length) return;
+        if (g[0] === "radiant") {
+          var baseName = function (x) { var b = pickNames[x.id.replace(/_?Radiant$/, "")]; return b && b !== x.name ? b : null; };
+          list.sort(function (a, b) { var A = baseName(a), B = baseName(b); if (!A !== !B) return A ? -1 : 1; return (A || a.name).localeCompare(B || b.name); });
+        }
+        var sec = el("div"); sec.appendChild(el("h4", null, g[1])); var row = el("div", "irow"); sec.appendChild(row); body.appendChild(sec);
+        list.forEach(function (x) {
+          var b = el("button"); b.type = "button"; b.dataset.id = x.id; b.dataset.name = x.name; b.setAttribute("data-item", x.id); b.setAttribute("aria-label", x.name);
+          var im = el("img"), url = itemImg(x.id); im.src = url; im.alt = ""; im.loading = "lazy"; b.appendChild(im);
+          im.addEventListener("error", function () { if (!im.dataset.retry) { im.dataset.retry = 1; im.src = url + "?r=1"; } else b.replaceChild(el("span", "itxt", x.name), im); });
+          b.addEventListener("click", function () {
+            if (un.items.indexOf(x.id) >= 0) un.items = un.items.filter(function (v) { return v !== x.id; });
+            else if (un.one) un.items = [x.id]; else if (un.items.length < 3) un.items.push(x.id); else return;
+            itemsChanged();
+          });
+          row.appendChild(b);
+        });
+      });
+    }
+    var full = !un.one && un.items.length >= 3; highlightItems(); $("itemOne").setAttribute("aria-pressed", un.one ? "true" : "false");
+    [].forEach.call(body.querySelectorAll("button"), function (b) { var on = un.items.indexOf(b.dataset.id) >= 0; b.setAttribute("aria-pressed", on ? "true" : "false"); b.classList.toggle("full", full && !on); });
+  }
+  function itemsChanged() { itemSel(); if (meta) loadUnitsTab(false); }
+  function pick(id) { if (un.one) un.items = [id]; else if (un.items.length >= 3) return; else un.items.push(id); itemsChanged(); }
+  // the search box in the Items panel lights up matching items and fades the rest
+  function highlightItems() {
+    var q = $("itemQ").value.trim().toLowerCase();
+    [].forEach.call($("itemGridBody").querySelectorAll("button"), function (b) { var hit = !!q && (b.dataset.name || "").toLowerCase().indexOf(q) >= 0; b.classList.toggle("hit", hit); b.classList.toggle("miss", !!q && !hit); });
+  }
+  function drawUnits() {
+    if (!meta || view !== "units") return;
+    $("utbl").classList.toggle("busy", !!un.loading && !!un.has);
+    if (un.loading && un.has) return;
+    costSeg(); traitSel(); itemSel();
+    var cols2 = UCOLS.filter(function (c) { return ucmp() || !c.cmp; });
+    if (!cols2.some(function (c) { return c.k === un.sort; })) { un.sort = "avgB"; un.dir = 1; }
+    var h = $("uhrow"); h.textContent = "";
+    cols2.forEach(function (c) {
+      var th = el("th", c.l ? "l" : ""); th.tabIndex = 0;
+      th.appendChild(document.createTextNode(typeof c.t === "function" ? c.t() : c.t)); th.appendChild(el("span", "arr", un.sort === c.k ? (un.dir > 0 ? " ▲" : " ▼") : ""));
+      if (un.sort === c.k) th.setAttribute("aria-sort", un.dir > 0 ? "ascending" : "descending");
+      function go() { if (un.sort === c.k) un.dir = -un.dir; else { un.sort = c.k; un.dir = /^(t4|win|share|dShare|n)$/.test(c.k) ? -1 : 1; } drawUnits(); }
+      th.addEventListener("click", go); th.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      h.appendChild(th);
+    });
+    var tb = $("utb"); tb.textContent = "";
+    function msg(t, cls) { var tr0 = el("tr"), td0 = el("td", "empty" + (cls ? " " + cls : ""), t); td0.colSpan = cols2.length; tr0.appendChild(td0); tb.appendChild(tr0); }
+    if (un.err) { msg("Unit stats did not load from MetaTFT. Refresh to try again."); return; }
+    var rs = unitRows();
+    if (!rs.length) { msg(un.loading ? "Pulling unit stats…" : "No units match these filters."); return; }
+    rs.sort(function (x, y) { var a = uval(x, un.sort), b = uval(y, un.sort); if (a == null && b == null) return x.name.localeCompare(y.name); if (a == null) return 1; if (b == null) return -1; return (a < b ? -1 : a > b ? 1 : x.name.localeCompare(y.name)) * un.dir; });
+    rs.forEach(function (r) {
+      var a = r.p.a, b = r.p.b, thin = !b || b.n < 1000, tr = el("tr", "row" + (thin ? " thin" : "")); tr.tabIndex = 0; tr.setAttribute("aria-expanded", un.open[r.id] ? "true" : "false");
+      var n = el("td", "l"), nc = el("div", "ucell"); n.appendChild(nc); nc.appendChild(unitChip({ id: r.id, name: r.name, cost: r.cost || 1, stars: 1 })); if (r.traits.length) { var tis = el("span", "tis"); r.traits.forEach(function (t) {
+        var b2 = el("button", "ti"); b2.type = "button"; b2.title = t + (un.traits[t] ? " (click to stop filtering)" : " (click to filter)"); b2.setAttribute("aria-label", "Filter by " + t); b2.setAttribute("aria-pressed", un.traits[t] ? "true" : "false");
+        var ic = traitIcon(t); if (ic) { while (ic.firstChild) b2.appendChild(ic.firstChild); } else { b2.className = "tag"; b2.textContent = t; }
+        b2.addEventListener("click", function (e) { e.stopPropagation(); if (un.traits[t]) delete un.traits[t]; else un.traits[t] = true; drawUnits(); });
+        b2.addEventListener("keydown", function (e) { e.stopPropagation(); });
+        tis.appendChild(b2); }); nc.appendChild(tis); } if (r.unlock) nc.appendChild(lockIcon(r.unlock)); if (thin) nc.appendChild(el("span", "tag", "Thin sample")); tr.appendChild(n);
+      var cc = cell(); cc.textContent = r.cost || "–"; tr.appendChild(cc);
+      if (ucmp()) { var ca = cell("fade"); ca.textContent = a && a.n ? a.avg.toFixed(2) : "–"; tr.appendChild(ca); }
+      var cb = cell("fade big"); cb.textContent = b && b.n ? b.avg.toFixed(2) : "–"; tr.appendChild(cb);
+      if (ucmp()) { var cd = cell("fade"); cd.appendChild(delta(a && b && a.n && b.n ? b.avg - a.avg : null, 2, true)); tr.appendChild(cd); }
+      ["t4", "win"].forEach(function (k) { var x = cell("fade"); x.appendChild(document.createTextNode(b && b.n ? b[k].toFixed(1) + "%" : "–")); if (ucmp()) { var sm = el("span", "small"); sm.appendChild(delta(a && b && a.n && b.n ? b[k] - a[k] : null, 1, false, " pts")); x.appendChild(sm); } tr.appendChild(x); });
+      var sh = cell("fade"); sh.textContent = b && b.share != null ? b.share.toFixed(2) + "%" : "–"; if (ucmp() && a && a.share != null) sh.appendChild(el("span", "small num", (ucmp() === "rank" ? "low ranks " : ucmp() === "items" ? "any 3 items " : "was ") + a.share.toFixed(2) + "%")); tr.appendChild(sh);
+      if (ucmp()) { var ds = cell("fade"), dd = shareDiff(a, b); ds.appendChild(el("span", "d num flat", dd == null ? "–" : (dd > 0 ? "+" : dd < 0 ? "−" : "") + Math.abs(dd).toFixed(2) + " pts")); tr.appendChild(ds); }
+      var gn = cell(); gn.textContent = b ? fmt(b.n) : "–"; if (ucmp() && a) gn.appendChild(el("span", "small num", fmt(a.n) + (ucmp() === "rank" ? " low ranks" : ucmp() === "items" ? " any 3 items" : " before"))); tr.appendChild(gn);
+      function toggle() { un.open[r.id] = !un.open[r.id]; drawUnits(); }
+      tr.addEventListener("click", toggle); tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      tb.appendChild(tr);
+      if (un.open[r.id]) tb.appendChild(unitDetail(r, cols2.length));
+    });
+  }
+  // detail: where it finishes, how it does at each star level, and its most common completed items, all on the newer side
+  function unitDetail(r, span) {
+    var S = usides(), A = S[0].label, B = S[1].label, a = r.p.a, b = r.p.b, i;
+    // with items picked in Holding, the details are for this unit's games holding them too
+    var held = {}; un.items.forEach(function (id) { held[id] = (held[id] || 0) + 1; });
+    var hf = Object.keys(held).map(function (id) { return "&unit_item_unique=" + encodeURIComponent(r.id + "-1&" + id + "-" + held[id]); }).join("");
+    var tr = el("tr", "detail"), td = el("td"); td.colSpan = span; tr.appendChild(td);
+    var dw = el("div", "dwrap"), g = el("div", "dgrid"); dw.appendChild(g); td.appendChild(dw);
+    var left = el("div"); g.appendChild(left); left.appendChild(el("h2", null, "Where it finishes"));
+    var dist = el("div", "dist"), max = 1;
+    for (i = 0; i < 8; i++) { if (a && a.n) max = Math.max(max, 100 * a.pc[i] / a.n); if (b && b.n) max = Math.max(max, 100 * b.pc[i] / b.n); }
+    for (i = 0; i < 8; i++) {
+      var pa = a && a.n ? 100 * a.pc[i] / a.n : 0, pb = b && b.n ? 100 * b.pc[i] / b.n : 0, gg = el("div", "g");
+      gg.title = ordinal[i] + ": " + (ucmp() ? pa.toFixed(1) + "% " + A + ", " : "") + pb.toFixed(1) + "% " + B;
+      gg.appendChild(el("div", "pv num", pb.toFixed(0) + "%"));
+      var cs = el("div", "cols"), ia = el("i", "a"), ib = el("i", "b"); ia.style.height = (100 * pa / max) + "%"; ib.style.height = (100 * pb / max) + "%";
+      if (ucmp()) cs.appendChild(ia); cs.appendChild(ib); gg.appendChild(cs); gg.appendChild(el("div", "lab", ordinal[i])); dist.appendChild(gg);
+    }
+    left.appendChild(dist);
+    if (r.unlock) left.appendChild(el("p", "small", "Unlock: " + r.unlock));
+    var right = el("div"); g.appendChild(right); right.appendChild(el("h2", null, "By star level" + (ucmp() ? ", " + B : "")));
+    var starBox = el("div"); starBox.appendChild(el("p", "msg", "Pulling…")); right.appendChild(starBox);
+    var ip = el("div", "items"); dw.appendChild(ip); ip.appendChild(el("h2", null, "Items" + (ucmp() ? ", " + B : "")));
+    var itemBox = el("div"); itemBox.appendChild(el("p", "msg", "Pulling item data…")); ip.appendChild(itemBox);
+    var lk = el("a", null, "Open in MetaTFT explorer"); // MetaTFT drops unit filters on first load unless the set is in the link; picked Holding items go in as items on this unit
+    lk.href = "https://www.metatft.com/explorer?tab=units&unit=" + encodeURIComponent(r.id) + "-1" + Object.keys(held).map(function (id) { return "&unit_item=" + encodeURIComponent(r.id + "-1") + "%26" + encodeURIComponent(id + "-" + held[id]); }).join("") + "&set=" + encodeURIComponent(settings.set); lk.target = "_blank"; lk.rel = "noopener"; var lp = el("p", "small"); lp.appendChild(lk); right.appendChild(lp);
+    var base = b && b.n ? b.avg : null, sideB = S[1];
+    function mini(head, rows2) {
+      var t = el("table", "mini num"), hr = el("tr"); head.forEach(function (x) { hr.appendChild(hcell(x[0], x[1])); }); var th = el("thead"); th.appendChild(hr); t.appendChild(th);
+      var tb2 = el("tbody"); rows2.forEach(function (cells) { var row = el("tr"); cells.forEach(function (c) { var tdc = el("td"); if (c && c.nodeType) tdc.appendChild(c); else tdc.textContent = c; row.appendChild(tdc); }); tb2.appendChild(row); }); t.appendChild(tb2); return t;
+    }
+    // star level: unit_tier_numitems_unique rows are "<unit>-<copy>_<stars>_<items>", summed over item counts
+    sideRows("unit_tier_numitems_unique?unit_unique=" + encodeURIComponent(r.id) + "-1" + hf, sideB, false).then(function (m) {
+      if (!starBox.isConnected) return;
+      var by = {}, tot = 0;
+      Object.keys(m).forEach(function (k) { var x = /^(.*)-1_(\d+)_(\d+)$/.exec(k); if (!x || x[1] !== r.id) return; var t = tally(m[k]), s = by[x[2]] || (by[x[2]] = { n: 0, w: 0, pc: [0, 0, 0, 0, 0, 0, 0, 0] }); s.n += t.n; s.w += t.w; m[k].forEach(function (v, j) { s.pc[j] += v; }); tot += t.n; });
+      var list = Object.keys(by).sort(); starBox.textContent = "";
+      if (!list.length) { starBox.appendChild(el("p", "msg", "No star-level data.")); return; }
+      starBox.appendChild(mini([["Stars"], ["Boards", "Share of this unit's boards at that star level"], ["Avg place"], ["Top 4"], ["vs unit avg", "Average place at this star level minus the unit's overall average"]], list.map(function (s) {
+        var x = by[s], d = el("span"); d.appendChild(delta(base != null && x.n ? x.w / x.n - base : null, 2, true));
+        return ["★" + s, tot ? pct(x.n / tot) : "–", x.n ? (x.w / x.n).toFixed(2) : "–", x.n ? (100 * (x.pc[0] + x.pc[1] + x.pc[2] + x.pc[3]) / x.n).toFixed(1) + "%" : "–", d];
+      })));
+    }, function () { if (starBox.isConnected) { starBox.textContent = ""; starBox.appendChild(el("p", "msg err", "Star-level data did not load.")); } });
+    // items: unit_items_unique/<unit>-1 rows are "<unit>-1&<item>-<copies>"; unit_builds/<unit> rows are "<unit>&<item>|<item>|<item>"
+    // Comparisons are like for like: an item is compared with the unit holding the same number of items (1, 2 or 3),
+    // using MetaTFT's unit_tier_numitems_unique filter, and a build is compared with the unit holding any 3 items.
+    var uid = encodeURIComponent(r.id);
+    Promise.all([Promise.all([1, 2, 3].map(function (N) { return sideRows("unit_items_unique/" + uid + "-1?unit_unique=" + uid + "-1&unit_tier_numitems_unique=" + uid + "-1_.*_" + N + hf, sideB, false); })),
+      sideRows("unit_builds/" + uid + "?unit_unique=" + uid + "-1" + hf, sideB, false).catch(function () { return null; }), setData(false).catch(function () { return { items: {}, kinds: {} }; }),
+      sideRows("unit_tier_numitems_unique?unit_unique=" + uid + "-1" + hf, sideB, false)]).then(function (res) {
+      if (!itemBox.isConnected) return;
+      var names = res[2].items || {}, kinds = res[2].kinds || {}, tot = b && b.n ? b.n : 0, groups = { craft: [], build: [], artifact: [], radiant: [], emblem: [] };
+      // the unit's own average place at each item count, from "<unit>-1_<stars>_<items>" rows
+      var byN = {}; Object.keys(res[3]).forEach(function (k) { var x = /^(.*)-1_(\d+)_(\d+)$/.exec(k); if (!x || x[1] !== r.id) return; var t = tally(res[3][k]), o = byN[x[3]] || (byN[x[3]] = { n: 0, w: 0 }); o.n += t.n; o.w += t.w; });
+      function baseAt(N) { var o = byN[N]; return o && o.n ? o.w / o.n : null; }
+      function entry(k, pc, extra) { var t = tally(pc); if (!t.n) return null; extra.n = t.n; extra.avg = t.w / t.n; extra.pc = pc; return extra; }
+      var seen = {};
+      res[0].forEach(function (m, i) { var N = i + 1, bN = baseAt(N); Object.keys(m).forEach(function (k) {
+        var parts = k.split("&"); if (parts.length !== 2) return; var im = /^(.*)-(\d+)$/.exec(parts[1]); if (!im) return;
+        var kind = itemKind(im[1], kinds); if (!groups[kind]) return;
+        if (held[im[1]] && +im[2] <= held[im[1]]) return;
+        var t = tally(m[k]); if (!t.n) return;
+        var e = seen[parts[1]]; if (!e) { e = seen[parts[1]] = { ids: [im[1]], copies: +im[2], extra: !!held[im[1]], n: 0, w: 0, pc: [0, 0, 0, 0, 0, 0, 0, 0], dn: 0, dw: 0 }; groups[kind].push(e); }
+        e.n += t.n; e.w += t.w; m[k].forEach(function (v, j) { e.pc[j] += v; });
+        if (bN != null) { e.dn += t.n; e.dw += t.n * (t.w / t.n - bN); }
+      }); });
+      Object.keys(seen).forEach(function (k) { var e = seen[k]; e.avg = e.w / e.n; e.cmp = e.dn ? e.dw / e.dn : null; });
+      if (res[1]) Object.keys(res[1]).forEach(function (k) {
+        var parts = k.split("&"); if (parts.length !== 2 || parts[0] !== r.id) return; var ids = parts[1].split("|").filter(Boolean); if (ids.length !== 3) return;
+        var e = entry(k, res[1][k], { ids: ids, copies: 1 }); if (e) { e.cmp = baseAt(3) != null ? e.avg - baseAt(3) : null; groups.build.push(e); }
+      });
+      itemBox.textContent = ""; var grid = el("div", "pgrid"); itemBox.appendChild(grid);
+      [["craft", "Craftable items"], ["build", "Builds (3 items)"], ["artifact", "Artifacts"], ["radiant", "Radiant items"], ["emblem", "Emblems"]].forEach(function (g2) {
+        var list = groups[g2[0]].sort(function (x, y) { return y.n - x.n; }), panel = el("div", "ipanel"); panel.appendChild(el("h3", null, g2[1])); grid.appendChild(panel);
+        if (g2[0] === "build" && !res[1]) { panel.appendChild(el("p", "msg err", "Builds did not load.")); return; }
+        if (!list.length) { panel.appendChild(el("p", "msg", "None seen on this unit.")); return; }
+        var box2 = el("div"); panel.appendChild(box2);
+        function draw() {
+          box2.textContent = "";
+          var shown = list.slice(0, 8), tbl = mini([[g2[0] === "build" ? "Build" : "Item"], ["On", g2[0] === "build" ? "Share of this unit's boards where it holds exactly these three items" : "Share of this unit's boards where it holds this item"], ["Avg place"], ["Top 4"], [g2[0] === "build" ? "vs any 3 items" : "vs same item count", g2[0] === "build" ? "Average place with this build minus the unit's average when it holds any 3 items" : "Average place with this item minus the unit's average when it holds the same number of items (1, 2 or 3), weighted by how often each count happens"]], list.slice(0, 8).map(function (x) {
+            var d = el("span"), ic = el("span", "icrow"); d.appendChild(delta(x.cmp, 2, true));
+            x.ids.forEach(function (id) { ic.appendChild(itemIcon(id, itemName(id, names), x.copies)); });
+            return [ic, tot ? pct(Math.min(1, x.n / tot)) : "–", x.avg.toFixed(2), (100 * (x.pc[0] + x.pc[1] + x.pc[2] + x.pc[3]) / x.n).toFixed(1) + "%", d];
+          }));
+          // clicking an item adds it to the Holding items (up to 3) and clicking it again takes it out;
+          // a "×2" row adds the extra copy; a build replaces the picked items with its three
+          [].forEach.call(tbl.tBodies[0].rows, function (row, i) {
+            var x = shown[i], build = g2[0] === "build", id0 = x.ids[0];
+            function count(id) { return un.items.filter(function (v) { return v === id; }).length; }
+            var ids = []; x.ids.forEach(function (id) { for (var c = 0; c < x.copies; c++) ids.push(id); }); ids = ids.slice(0, 3);
+            var on = build ? ids.slice().sort().join(",") === un.items.slice().sort().join(",") : count(id0) >= x.copies;
+            var room = build || on || un.one || un.items.length + (x.copies - count(id0)) <= 3;
+            row.className = "pick" + (on ? " on" : ""); row.tabIndex = 0;
+            row.title = on ? "Click to stop filtering by this" : !room ? "Already holding 3 items. Remove one first." : build ? "Click to show every unit holding this build" : "Click to add this to the Holding items";
+            function go(e) {
+              e.stopPropagation(); if (!room) return;
+              if (build) un.items = on ? [] : ids;
+              else if (on) { var keep = x.copies - 1, out = []; un.items.forEach(function (v) { if (v !== id0) out.push(v); else if (keep > 0) { out.push(v); keep--; } }); un.items = out; }
+              else if (un.one) un.items = ids;
+              else { while (count(id0) < x.copies && un.items.length < 3) un.items.push(id0); }
+              itemsChanged();
+            }
+            row.addEventListener("click", go); row.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
+          });
+          box2.appendChild(tbl);
+        }
+        draw();
+      });
+    }, function () { if (itemBox.isConnected) { itemBox.textContent = ""; itemBox.appendChild(el("p", "msg err", "Item data did not load. Close and reopen this unit to try again.")); } });
+    return tr;
+  }
+
+  // ---- trends: every comp, day by day on the current patch. Day 1 is the last 24 hours, day 2 the 24 before, and so on.
+  var MINPT = 30, SVGNS = "http://www.w3.org/2000/svg";
+  var METRICS = { avg: { name: "Avg place", fmt: function (v) { return v.toFixed(2); }, good: -1, invert: true }, t4: { name: "Top 4", fmt: function (v) { return v.toFixed(1) + "%"; }, good: 1 }, win: { name: "Win", fmt: function (v) { return v.toFixed(1) + "%"; }, good: 1 }, share: { name: "Play rate", fmt: function (v) { return v.toFixed(v < 0.1 ? 3 : 2) + "%"; }, good: 0 } };
+  var tr = { key: null, t: 0, days: 0, totals: [], data: {}, loading: false, err: false, done: 0, total: 0, metric: "avg", span: 7, axis: "day", sort: "val", sdir: 1, pins: [], hover: null, auto: false, run: 0, geo: null };
+  // count axes: each is one MetaTFT range filter, charted one value at a time
+  var AXES = { items: { param: "normal_item_count", word: "items", title: "Normal items on the team", range: [7, 16], cap: 30 }, emblems: { param: "emblem_count", word: "emblems", title: "Emblems on the team", range: [0, 4], cap: 10, pair: [0, 1] },
+    artifacts: { param: "artifact_count", word: "artifacts", title: "Artifacts on the team", range: [0, 3], cap: 10, pair: [0, 1] }, radiant: { param: "radiant_count", word: "radiant items", title: "Radiant items on the team", range: [0, 3], cap: 10, pair: [0, 1] },
+    level: { param: "level", list: true, word: "level", title: "Player level", range: [7, 10], floor: 1, cap: 10, pair: [8, 9] } };
+  // the two neighbouring counts the list's change column compares: fixed (0 and 1) where the axis says so,
+  // otherwise the adjacent pair holding the most boards overall
+  function diffPair() {
+    var a = ax(); if (a.pair) return a.pair[0] >= tr.imin && a.pair[1] <= tr.imax ? a.pair : null;
+    var best = null, bn = -1; for (var N = tr.imin; N < tr.imax; N++) { var n = (tr.totals[tr.imax - N] || 0) + (tr.totals[tr.imax - N - 1] || 0); if (n > bn) { bn = n; best = [N, N + 1]; } }
+    return bn > 0 ? best : null;
+  }
+  function ax() { return AXES[tr.axis] || AXES.items; }
+  Object.defineProperty(tr, "imin", { get: function () { return ax().range[0]; }, set: function (v) { ax().range[0] = v; } });
+  Object.defineProperty(tr, "imax", { get: function () { return ax().range[1]; }, set: function (v) { ax().range[1] = v; } });
+  function trendKey() { return [settings.set, settings.cur, settings.rank, st.mode, comps.length, tr.span, tr.axis, tr.imin, tr.imax].join("|"); }
+  function dayPCs(ids, K, force) {
+    var js = []; for (var d = 1; d <= K; d++) js.push(rawPC(settings.cur, d, ids, force));
+    return Promise.all(js).then(function (r) { return r.map(function (pc, i) { return i ? minus(pc, r[i - 1]) : pc; }); });
+  }
+  // by team item count: one query per count over the last "days back" days, no subtraction needed. Index 0 is the right-hand end of the chart in both views.
+  function itemPCs(ids, K, force) { var js = []; for (var i = 0; i < K; i++) { var N = tr.imax - i; js.push(rawPC(settings.cur, tr.span + axq(ax(), N, N), ids, force)); } return Promise.all(js); }
+  function byItemsNow() { return tr.axis !== "day"; }
+  function xLabel(i) { return byItemsNow() ? String(tr.imax - i) : dayLabel(i); }
+  function xTip(i) { return byItemsNow() ? axWhat(ax(), tr.imax - i, tr.imax - i).replace(/^with |^at l/, function (m) { return m === "with " ? "" : "L"; }) : dayLabel(i); }
+  function loadTrends(force) {
+    var mine = ++tr.run; tr.loading = true; tr.err = false; tr.done = 0; tr.total = comps.length; tr.key = trendKey(); drawTrends();
+    var byItems = tr.axis !== "day", fetchSeries = byItems ? itemPCs : dayPCs;
+    fetchSeries([], byItems ? tr.imax - tr.imin + 1 : tr.span, force).then(function (tot) {
+      if (mine !== tr.run) return;
+      var b = tot.map(boards), K = 1; b.forEach(function (x, i) { if (x > 0) K = i + 1; }); if (byItems) K = b.length;
+      tr.days = K; tr.totals = b.slice(0, K); tr.data = {};
+      return Promise.all(comps.map(function (c) {
+        return fetchSeries(idsOf(c, st.mode === "core" && hasCore(c)), K, force).then(function (r) { if (mine !== tr.run) return; tr.data[c.id] = r; tr.done++; trendPaint(); }, function () { if (mine !== tr.run) return; tr.done++; trendPaint(); });
+      }));
+    }).then(function () { if (mine !== tr.run) return; tr.loading = false; tr.t = Date.now(); if (!Object.keys(tr.data).length && comps.length) tr.err = true; drawTrends(); }, function () { if (mine !== tr.run) return; tr.loading = false; tr.err = true; drawTrends(); });
+  }
+  function trendsShown() { if (tr.loading) { drawTrends(); return; } if (tr.key !== trendKey() || Date.now() - tr.t > TTL_CUR) loadTrends(false); else drawTrends(); }
+  var trendTimer = null;
+  function trendPaint() { clearTimeout(trendTimer); trendTimer = setTimeout(drawTrends, 150); }
+  function tpool(id) {
+    var d = tr.data[id]; if (!d) return null; var pc = [0, 0, 0, 0, 0, 0, 0, 0], tot = 0;
+    d.forEach(function (x, i) { if (!x) return; for (var k = 0; k < 8; k++) pc[k] += x[k]; tot += tr.totals[i] || 0; });
+    return mval(pc, tot);
+  }
+  function tval(id, i) { var pc = tr.data[id] && tr.data[id][i]; return pc ? mval(pc, tr.totals[i]) : null; }
+  function mval(pc, total) {
+    var n = boards(pc);
+    if (tr.metric === "share") return total ? 100 * n / total : null;
+    if (n < MINPT) return null;
+    if (tr.metric === "avg") return pc.reduce(function (a, v, k) { return a + v * (k + 1); }, 0) / n;
+    return 100 * (tr.metric === "win" ? pc[0] : pc[0] + pc[1] + pc[2] + pc[3]) / n;
+  }
+  function tgames(id, i) { var pc = tr.data[id] && tr.data[id][i]; return pc ? boards(pc) : 0; }
+  function matchComp(c) {
+    if (anyStyle() && !st.styles[c.style]) return false;
+    if (st.min) { var pb = pair(c).b; if (!pb || pb.n < st.min) return false; }
+    var q = st.q.trim().toLowerCase(); if (!q) return true;
+    return (c.title + " " + c.style + " " + (c.units || []).map(function (u) { return u.name; }).join(" ")).toLowerCase().indexOf(q) >= 0;
+  }
+  function dayLabel(i) { return i === 0 ? "Last 24h" : i + "d ago"; }
+  function pinOf(id) { for (var k = 0; k < tr.pins.length; k++) if (tr.pins[k].id === id) return tr.pins[k]; return null; }
+  function togglePin(id) {
+    var p = pinOf(id);
+    if (p) tr.pins = tr.pins.filter(function (x) { return x.id !== id; });
+    else tr.pins.push({ id: id });
+    drawTrends();
+  }
+  // Every comp keeps one look for good: one of eight colours plus a dash style, so no two comps share both.
+  var DASH = ["", "7 4", "2 4", "10 4 2 4", "14 5"];
+  function lookOf(id) { var i = 0; for (var k = 0; k < comps.length; k++) if (comps[k].id === id) { i = k; break; } return { col: "var(--s" + (i % 8 + 1) + ")", dash: DASH[Math.floor(i / 8) % DASH.length] }; }
+  function stroke(look, width, extra) { var a = { fill: "none", stroke: look.col, "stroke-width": width, "stroke-linejoin": "round", "stroke-linecap": look.dash ? "butt" : "round" }; if (look.dash) a["stroke-dasharray"] = look.dash; for (var k in extra) a[k] = extra[k]; return a; }
+  function sv(tag, attrs) { var n = document.createElementNS(SVGNS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  function niceTicks(lo, hi, count) {
+    var span = hi - lo || 1, step = Math.pow(10, Math.floor(Math.log(span / count) / Math.LN10)), err = span / count / step;
+    step *= err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1;
+    var out = [], v = Math.ceil(lo / step) * step; for (; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(6)); return out;
+  }
+  function drawTrends() {
+    var box = $("trendChart"), list = $("trendList"), msg = $("trendMsg"), M = METRICS[tr.metric];
+    if (!box || $("viewTrends").hidden) return;
+    Object.keys(METRICS).forEach(function (k) { $("tm-" + k).setAttribute("aria-pressed", k === tr.metric ? "true" : "false"); });
+    box.textContent = ""; list.textContent = ""; tr.geo = null;
+    $("tclear").hidden = !tr.pins.length;
+    msg.className = "msg"; var BI = byItemsNow(); ["day", "items", "emblems", "artifacts", "radiant", "level"].forEach(function (k) { $("ta-" + k).setAttribute("aria-pressed", tr.axis === k ? "true" : "false"); }); $("lblItems").hidden = !BI;
+    if (BI) { $("lblItemsWord").textContent = ax().word.charAt(0).toUpperCase() + ax().word.slice(1); if (document.activeElement !== $("timin")) $("timin").value = String(tr.imin); if (document.activeElement !== $("timax")) $("timax").value = String(tr.imax); }
+    msg.textContent = tr.loading ? "Pulling " + (BI ? "stats by " + (ax().list ? "player level, " : ax().word.replace(/s$/, "") + " count, ") : "daily stats, ") + tr.done + " of " + tr.total + " comps" : "";
+    if (tr.err) { msg.className = "msg err"; msg.textContent = "Daily stats did not load. Use Refresh stats to try again."; return; }
+    var K = tr.days, shown = comps.filter(function (c) { return matchComp(c) && tr.data[c.id]; });
+    if (!K || !shown.length) { if (!tr.loading) box.appendChild(el("p", "msg", comps.length ? "No comps match these filters." : "No comps to chart yet.")); return; }
+    tr.pins = tr.pins.filter(function (p) { return comps.some(function (c) { return c.id === p.id; }); });
+    var series = shown.map(function (c) { var v = []; for (var i = 0; i < K; i++) v.push(tval(c.id, i)); return { c: c, v: v, pin: pinOf(c.id), look: lookOf(c.id) }; });
+    var focus = series.some(function (s2) { return s2.pin; }), drawn = focus ? series.filter(function (s2) { return s2.pin; }) : series;
+    var all = []; drawn.forEach(function (s2) { s2.v.forEach(function (x) { if (x != null) all.push(x); }); });
+    if (!all.length) { box.appendChild(el("p", "msg", "Not enough games per day yet to chart " + M.name.toLowerCase() + ".")); }
+    else {
+      var W = Math.max(320, box.clientWidth || 700), H = Math.round(Math.max(320, Math.min(760, W * 0.6))), mL = 46, mR = W < 520 ? 14 : 132, mT = 14, mB = BI ? 44 : 30;
+      var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.06 || 0.5; lo -= pad; hi += pad; if (tr.metric !== "avg") lo = Math.max(0, lo);
+      var X = function (i) { return K === 1 ? mL + (W - mL - mR) / 2 : mL + (W - mL - mR) * (K - 1 - i) / (K - 1); };
+      var Y = function (v) { var f = (v - lo) / (hi - lo); return M.invert ? mT + (H - mT - mB) * f : H - mB - (H - mT - mB) * f; };
+      var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": M.name + (BI ? (ax().list ? " by player level for " : " by number of " + ax().word + " for ") : " per day for ") + drawn.length + " comps on patch " + settings.cur });
+      var ticks = niceTicks(lo, hi, 5), tstep = ticks.length > 1 ? ticks[1] - ticks[0] : 1, tdec = tstep < 0.1 ? 2 : 1;
+      ticks.forEach(function (t) { svg.appendChild(sv("line", { x1: mL, x2: W - mR, y1: Y(t), y2: Y(t), stroke: "var(--line)", "stroke-width": 1 })); var tx = sv("text", { x: mL - 8, y: Y(t) + 4, "text-anchor": "end" }); tx.textContent = tr.metric === "avg" ? t.toFixed(tdec) : tr.metric === "share" ? M.fmt(t) : t.toFixed(tstep < 1 ? 1 : 0) + "%"; svg.appendChild(tx); });
+      for (var i = 0; i < K; i++) { var xt = sv("text", { x: X(i), y: H - mB + 21, "text-anchor": BI ? "middle" : K > 1 && i === 0 ? "end" : K > 1 && i === K - 1 ? "start" : "middle" }); xt.textContent = xLabel(i); if (!BI || K <= 16 || i % 2 === 0) svg.appendChild(xt); }
+      if (BI) { var xa = sv("text", { x: mL + (W - mL - mR) / 2, y: H - 6, "text-anchor": "middle" }); xa.textContent = ax().title; svg.appendChild(xa); }
+      var path = function (v) { var d = "", pen = false; for (var i = K - 1; i >= 0; i--) { if (v[i] == null) { pen = false; continue; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v[i]).toFixed(1); pen = true; } return d; };
+      var dots = function (g, v, color, r) { for (var i = 0; i < K; i++) if (v[i] != null && (K === 1 || ((i === K - 1 || v[i + 1] == null) && (i === 0 || v[i - 1] == null)))) g.appendChild(sv("circle", { cx: X(i), cy: Y(v[i]), r: r, fill: color })); };
+      var gBack = sv("g", {}), gPin = sv("g", {}), gHover = sv("g", {}); svg.appendChild(gBack); svg.appendChild(gPin); svg.appendChild(gHover);
+      if (!focus) series.forEach(function (s2) { var a = stroke(s2.look, 1.7, { d: path(s2.v) }); gBack.appendChild(sv("path", a)); dots(gBack, s2.v, s2.look.col, 2.2); });
+      var labels = [];
+      series.forEach(function (s2) {
+        if (!s2.pin) return; var col = s2.look.col;
+        gPin.appendChild(sv("path", stroke(s2.look, 2.2, { d: path(s2.v) }))); dots(gPin, s2.v, col, 3);
+        var last = -1; for (var i = 0; i < K; i++) if (s2.v[i] != null) { last = i; break; }
+        if (last >= 0) { gPin.appendChild(sv("circle", { cx: X(last), cy: Y(s2.v[last]), r: 4.5, fill: col, stroke: "var(--surface)", "stroke-width": 2 })); labels.push({ y: Y(s2.v[last]), text: s2.c.title, x: X(last) }); }
+      });
+      if (mR > 100) { labels.sort(function (a, b) { return a.y - b.y; }); labels.forEach(function (l, i) { if (i && l.y < labels[i - 1].y + 14) l.y = labels[i - 1].y + 14; var t = sv("text", { x: W - mR + 10, y: l.y + 4, fill: "var(--ink)", "font-weight": 600 }); t.textContent = l.text.length > 19 ? l.text.slice(0, 18) + "…" : l.text; t.style.fill = "var(--ink)"; svg.appendChild(t); }); }
+      var tip = el("div", "tip"); tip.hidden = true;
+      box.appendChild(svg); box.appendChild(tip);
+      tr.geo = { svg: svg, tip: tip, g: gHover, series: drawn, X: X, Y: Y, K: K, W: W, H: H, path: path, M: M };
+      svg.addEventListener("mousemove", function (e) {
+        var r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, my = (e.clientY - r.top) * H / r.height, bi = 0, bd = Infinity;
+        for (var i = 0; i < K; i++) { var dx = Math.abs(X(i) - mx); if (dx < bd) { bd = dx; bi = i; } }
+        var best = null, by = 26; drawn.forEach(function (s2) { if (s2.v[bi] == null) return; var dy = Math.abs(Y(s2.v[bi]) - my); if (dy < by) { by = dy; best = s2; } });
+        hoverTrend(best ? best.c.id : null, bi);
+      });
+      svg.addEventListener("mouseleave", function () { hoverTrend(null, 0); });
+      svg.addEventListener("click", function () { if (tr.hover) togglePin(tr.hover); });
+    }
+    // side list doubles as the legend and the table view
+    var dp = BI ? diffPair() : null;
+    var rowsL = series.map(function (s2) { var tg = 0; for (var gi = 0; gi < K; gi++) tg += tgames(s2.c.id, gi); var hiI = BI ? (dp ? tr.imax - dp[1] : -1) : 0, loI = BI ? (dp ? tr.imax - dp[0] : -1) : 1;
+      return { s: s2, games: tg, now: BI ? tpool(s2.c.id) : s2.v[0], d: hiI >= 0 && loI < K && s2.v[hiI] != null && s2.v[loI] != null ? s2.v[hiI] - s2.v[loI] : null }; });
+    // "best first" is the natural direction for each column; sdir flips it. Highlighted comps always stay on top.
+    var keyOf = { name: function (r) { return r.s.c.title.toLowerCase(); }, games: function (r) { return -r.games; }, val: function (r) { return r.now == null ? null : M.good < 0 ? r.now : -r.now; }, d: function (r) { return r.d == null ? null : M.good > 0 ? -r.d : r.d; } }[tr.sort];
+    rowsL.sort(function (a, b) {
+      if (!a.s.pin !== !b.s.pin) return a.s.pin ? -1 : 1;
+      var x = keyOf(a), y = keyOf(b); if (x == null || y == null) return (x == null) - (y == null) || a.s.c.title.localeCompare(b.s.c.title);
+      return (x < y ? -1 : x > y ? 1 : 0) * tr.sdir || a.s.c.title.localeCompare(b.s.c.title);
+    });
+    var hd = el("div", "thead"); hd.appendChild(el("span"));
+    [["name", "Comp", ""], ["games", "Games", BI ? "Games " + axWhat(ax(), tr.imin, tr.imax) + ", last " + tr.span + " days" : "Games over the " + K + (K === 1 ? " day" : " days") + " charted"], ["val", M.name, BI ? "Across all item counts charted" : "Value in the last 24 hours"], ["d", BI ? (dp ? dp[0] + "→" + dp[1] : "–") : "1d", BI ? (dp ? (ax().list ? "Change going from level " + dp[0] + " to level " + dp[1] : "Change going from " + dp[0] + " to " + dp[1] + " " + ax().word + " on the team") : "The counts to compare are outside the range charted") : "Change from the day before"]].forEach(function (h) {
+      var hb = el("button", null, h[1] + (tr.sort === h[0] ? (tr.sdir > 0 ? " ▲" : " ▼") : "")); hb.type = "button"; if (h[2]) hb.title = h[2]; if (tr.sort === h[0]) hb.setAttribute("aria-sort", tr.sdir > 0 ? "ascending" : "descending");
+      hb.addEventListener("click", function () { if (tr.sort === h[0]) tr.sdir = -tr.sdir; else { tr.sort = h[0]; tr.sdir = 1; } drawTrends(); });
+      hd.appendChild(hb);
+    });
+    list.appendChild(hd);
+    rowsL.forEach(function (r) {
+      var b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", r.s.pin ? "true" : "false");
+      var sw = sv("svg", { viewBox: "0 0 28 10", width: 28, height: 10, "aria-hidden": "true" }); sw.setAttribute("class", "sw"); sw.appendChild(sv("line", stroke(r.s.look, 2.4, { x1: 1, x2: 27, y1: 5, y2: 5 }))); b.appendChild(sw);
+      b.appendChild(el("span", "tn", r.s.c.title)); b.appendChild(el("span", "num tg", fmt(r.games))); b.appendChild(el("span", "num", r.now != null ? M.fmt(r.now) : "–"));
+      var dd = r.d == null ? el("span", "d num flat", "–") : delta(r.d, tr.metric === "avg" ? 2 : tr.metric === "share" ? 2 : 1, M.good ? M.good < 0 : null); b.appendChild(dd);
+      b.addEventListener("click", function () { togglePin(r.s.c.id); });
+      b.addEventListener("mouseenter", function () { hoverTrend(r.s.c.id, 0, true); }); b.addEventListener("mouseleave", function () { hoverTrend(null, 0); });
+      b.addEventListener("focus", function () { hoverTrend(r.s.c.id, 0, true); }); b.addEventListener("blur", function () { hoverTrend(null, 0); });
+      list.appendChild(b);
+    });
+  }
+  function hoverTrend(id, i, fromList) {
+    var g = tr.geo; tr.hover = id; if (!g) return; g.g.textContent = ""; g.tip.hidden = true; g.svg.style.cursor = id ? "pointer" : "";
+    if (!id) return; var s2 = g.series.filter(function (x) { return x.c.id === id; })[0]; if (!s2) return;
+    g.g.appendChild(sv("path", { d: g.path(s2.v), fill: "none", stroke: "var(--surface)", "stroke-width": 5, "stroke-linejoin": "round" }));
+    g.g.appendChild(sv("path", stroke(s2.look, 3.2, { d: g.path(s2.v) })));
+    if (fromList) { for (var k = 0; k < g.K; k++) if (s2.v[k] != null) { i = k; break; } }
+    if (s2.v[i] == null) return;
+    g.g.appendChild(sv("circle", { cx: g.X(i), cy: g.Y(s2.v[i]), r: 4.5, fill: s2.look.col, stroke: "var(--surface)", "stroke-width": 2 }));
+    g.tip.textContent = ""; g.tip.appendChild(el("b", null, s2.c.title)); g.tip.appendChild(document.createTextNode(" " + g.M.fmt(s2.v[i]) + " · " + xTip(i) + " · " + fmt(tgames(id, i)) + " games"));
+    g.tip.hidden = false; var px = g.X(i) / g.W * 100; g.tip.style.left = Math.max(18, Math.min(82, px)) + "%"; g.tip.style.top = (g.Y(s2.v[i]) / g.H * g.svg.getBoundingClientRect().height) + "px";
+  }
+  Object.keys(METRICS).forEach(function (k) { $("tm-" + k).addEventListener("click", function () { tr.metric = k; drawTrends(); }); });
+  $("ta-day").addEventListener("click", function () { if (tr.axis !== "day") { tr.axis = "day"; loadTrends(false); } });
+  $("ta-items").addEventListener("click", function () { if (tr.axis !== "items") { tr.axis = "items"; loadTrends(false); } });
+  ["emblems", "artifacts", "radiant", "level"].forEach(function (k) { $("ta-" + k).addEventListener("click", function () { if (tr.axis !== k) { tr.axis = k; loadTrends(false); } }); });
+  $("timin").value = String(tr.imin); $("timax").value = String(tr.imax);
+  function itemRange() {
+    var lo = Math.round(+$("timin").value), hi = Math.round(+$("timax").value);
+    if (!(lo >= 0)) lo = tr.imin; if (!(hi >= 0)) hi = tr.imax; lo = Math.max(ax().floor || 0, Math.min(ax().cap, lo)); hi = Math.max(ax().floor || 0, Math.min(ax().cap, hi)); if (lo > hi) { var t = lo; lo = hi; hi = t; }
+    $("timin").value = String(lo); $("timax").value = String(hi);
+    if (lo !== tr.imin || hi !== tr.imax) { tr.imin = lo; tr.imax = hi; loadTrends(false); }
+  }
+  $("timin").addEventListener("change", itemRange); $("timax").addEventListener("change", itemRange);
+  $("tdays").value = String(tr.span);
+  $("tdays").addEventListener("change", function (e) { var n = Math.round(+e.target.value); if (!(n >= 1)) n = tr.span; n = Math.min(30, n); e.target.value = String(n); if (n !== tr.span) { tr.span = n; loadTrends(false); } });
+  $("tclear").addEventListener("click", function () { tr.pins = []; drawTrends(); });
+  var rsTimer = null; window.addEventListener("resize", function () { clearTimeout(rsTimer); rsTimer = setTimeout(function () { if (view === "trends") drawTrends(); }, 200); });
+  // ---- items inside a comp: who holds them and what they build (current patch, pulled when a row is opened)
+  var itemMem = {};
+  function itemNames() { return setData(false).then(function (d) { return d.items; }, function () { return {}; }); }
+  function itemName(id, map) {
+    if (map[id]) return map[id].replace(/\bOf\b/g, "of");
+    var s2 = id.replace(/^DA_/, "").replace(/^\d+_/, "").replace(/^(Artifact|Component)_/, ""), rad = /_?Radiant$/.test(s2), emb = /^Emblem/.test(s2);
+    s2 = s2.replace(/_?Radiant$/, "").replace(/^Emblem/, "").replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\bOf\b/g, "of");
+    return (rad ? "Radiant " : "") + s2 + (emb ? " Emblem" : "");
+  }
+  // an item's picture from MetaTFT's CDN (named after the item's ID), with its name on hover; the name shows instead if the picture is missing
+  // MetaTFT shows radiants with the plain item's picture, so radiants come from TFT Academy, which has their own
+  // an item's effect as plain text, with MetaTFT's <TFTCurveTable row="X"/> placeholders filled in from its curve values
+  var ITEM_DESC = {}, ITEM_NAME = {}, STAT_ICON = { AD: "AD", AP: "AP", AS: "Attack Speed", Health: "Health", Armor: "Armor", MR: "Magic Resist", CritChance: "Crit Chance", CritDamage: "Crit Damage", Mana: "Mana", ManaRegen: "Mana Regen", Omnivamp: "Omnivamp", Range: "Range", DamageAmp: "Damage Amp", Durability: "Durability" };
+  function itemText(x) {
+    var cv = x.curveValues || x.curveTable || {};
+    function val(row, fmt) {
+      var c = cv[row]; if (!c || !c.length) return "?"; var v = +(Array.isArray(c[0]) ? c[0][1] : c[0]);
+      if (fmt === "percent") v = v * 100; else if (fmt === "percentMinusOne") v = (v - 1) * 100;
+      var t = String(Math.round(v * 100) / 100); return /percent/.test(fmt || "") ? t + "%" : t;
+    }
+    function fill(str, stat) {
+      return String(str || "").replace(/<TFTCurveTable([^>]*)\/>/g, function (_, a) {
+        var row = (/row="([^"]+)"/.exec(a) || [])[1], fmt = (/format="([^"]+)"/.exec(a) || [])[1], ic = (/icon="Icon\.([^"]+)"/i.exec(a) || [])[1];
+        var v = val(row, fmt); return stat ? "+" + v + " " + (STAT_ICON[ic] || ic || row) : v;
+      }).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    return { stats: fill(x.statLine, true).replace(/\s+(?=\+)/g, "  "), text: fill(x.desc, false) };
+  }
+  // hovering anything marked with data-item shows that item's name, stats and effect
+  function itemTip(e) {
+    var t = e.target.closest && e.target.closest("[data-item]"), tip = $("itemTip");
+    if (!t) { tip.hidden = true; return; }
+    var id = t.getAttribute("data-item"), d = ITEM_DESC[id] || {}; tip.textContent = "";
+    tip.appendChild(el("b", null, ITEM_NAME[id] || itemName(id, ITEM_NAME))); if (d.stats) tip.appendChild(el("div", "tstat", d.stats)); if (d.text) tip.appendChild(el("div", "ttext", d.text));
+    tip.hidden = false; var r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    var x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)), y = r.bottom + 8; if (y + h > window.innerHeight - 8) y = r.top - h - 8;
+    tip.style.left = x + "px"; tip.style.top = Math.max(8, y) + "px";
+  }
+  document.addEventListener("mouseover", itemTip); document.addEventListener("scroll", function () { $("itemTip").hidden = true; }, true);
+  function itemImg(id) { id = String(id); return /Radiant/i.test(id) ? "https://assets.tftacademy.com/items/" + id + ".webp" : "https://cdn.metatft.com/file/metatft/items/" + id.toLowerCase() + ".png"; }
+  function itemIcon(id, name, copies) {
+    var w = el("span", "ic"), im = el("img"); im.src = itemImg(id); im.alt = name; w.setAttribute("data-item", id); im.loading = "lazy"; im.width = 28; im.height = 28;
+    im.addEventListener("error", function () { w.replaceChild(document.createTextNode(name), im); });
+    w.setAttribute("aria-label", name + (copies > 1 ? " ×" + copies : "")); w.appendChild(im); if (copies > 1) w.appendChild(el("b", null, "×" + copies)); return w;
+  }
+  // item type from MetaTFT's set data; an item it doesn't list is guessed from its ID
+  function itemKind(id, kinds) {
+    if (kinds && kinds[id]) return kinds[id];
+    return /Emblem/.test(id) ? "emblem" : /Artifact_/.test(id) ? "artifact" : /Radiant/.test(id) ? "radiant" : /Component_/.test(id) ? "component" : "craft";
+  }
+  function explore(ep, ids, extra) {
+    return fetch(API.replace("total?", ep + "?") + qp() + patchQuery(settings.cur) + "&days=30" + rq() + ids.map(function (id) { return "&unit_unique=" + encodeURIComponent(id) + "-1"; }).join("") + (extra || ""))
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) { if (!j || !Array.isArray(j.data)) throw new Error("unexpected response"); return j.data; });
+  }
+  function tally(pc) { var n = 0, w = 0; for (var i = 0; i < 8; i++) { n += +pc[i] || 0; w += (+pc[i] || 0) * (i + 1); } return { n: n, w: w }; }
+  function numRow(row) { var m = /^(.*)-\d+_(\d+)_(\d+)$/.exec(row.unit_tier_numitems_unique || ""); return m && Array.isArray(row.placement_count) ? { id: m[1], items: +m[3], t: tally(row.placement_count) } : null; }
+  // Boards are grouped by how many normal items the whole team holds (MetaTFT's normal_item_count filter).
+  // Comparisons are made inside one group and then averaged, so the question is always
+  // "with the same number of items to hand out, does it place better when this unit gets them?"
+  var ITEM_MIN = 7, ITEM_MAX = 16;
+  function itemData(c, core) {
+    var ids = idsOf(c, core), k = cacheKey(settings.cur, "items", ids), e = itemMem[k];
+    if (e && Date.now() - e.t < TTL_CUR) return e.p;
+    var counts = []; for (var N = ITEM_MIN; N <= ITEM_MAX; N++) counts.push(N);
+    var p = Promise.all([itemNames(), Promise.all(counts.map(function (N) { return explore("unit_tier_numitems_unique", ids, "&normal_item_count=" + N + "-" + N); }))]).then(function (res) {
+      var names = res[0], want = {}, units = ids.map(function (id) { return (want[id] = { id: id, n: 0, n3: 0, by: {}, im: {}, items: [], base3: 0, adj: null }); });
+      res[1].forEach(function (rows, i) { rows.forEach(function (row) {
+        var x = numRow(row); if (!x || !want[x.id]) return; var u = want[x.id], b = u.by[counts[i]] || (u.by[counts[i]] = { n3: 0, w3: 0, nf: 0, wf: 0 });
+        u.n += x.t.n; if (x.items >= 3) { u.n3 += x.t.n; b.n3 += x.t.n; b.w3 += x.t.w; } else { b.nf += x.t.n; b.wf += x.t.w; }
+      }); });
+      var live = units.filter(function (u) { return u.n > 0; }), total = live.length ? live[0].n : 0;
+      var buckets = counts.filter(function (N) { var b = live.length && live[0].by[N]; return b && b.n3 + b.nf >= Math.max(100, 0.02 * total); });
+      units.forEach(function (u) {
+        u.s3 = u.n ? u.n3 / u.n : 0;
+        // each team-item-count group is weighted by how much it can tell us: n3*nf/(n3+nf) is small when either side is rare
+        var wsum = 0, d = 0; u.with3 = 0; u.without = 0;
+        buckets.forEach(function (N) { var b = u.by[N]; if (b) u.base3 += b.n3; });
+        counts.forEach(function (N) { var b = u.by[N]; if (!b || !b.n3 || !b.nf) return; var w = b.n3 * b.nf / (b.n3 + b.nf); wsum += w; d += w * (b.w3 / b.n3 - b.wf / b.nf); u.with3 += b.n3; u.without += b.nf; });
+        u.adj = wsum && Math.min(u.with3, u.without) >= 5 ? d / wsum : null;
+      });
+      var carriers = live.slice().sort(function (a, b) { return b.s3 - a.s3; }).filter(function (u) { return u.s3 >= 0.2; }).slice(0, 4);
+      if (!carriers.length) carriers = live.slice().sort(function (a, b) { return b.s3 - a.s3; }).filter(function (u) { return u.s3 > 0.05; }).slice(0, 2);
+      var jobs = []; carriers.forEach(function (u) { buckets.forEach(function (N) {
+        var uid = encodeURIComponent(u.id);
+        jobs.push(explore("unit_items_unique/" + uid + "-1", ids, "&normal_item_count=" + N + "-" + N + "&unit_tier_numitems_unique=" + uid + "-1_.*_3").then(function (rows) { return { u: u, N: N, rows: rows }; }));
+      }); });
+      return Promise.all(jobs).then(function (all) {
+        all.forEach(function (r) {
+          var base = r.u.by[r.N];
+          r.rows.forEach(function (row) {
+            var parts = String(row.unit_items_unique || "").split("&"); if (parts.length !== 2 || !Array.isArray(row.placement_count)) return;
+            var um = /^(.*)-\d+$/.exec(parts[0]), im = /^(.*)-(\d+)$/.exec(parts[1]); if (!um || !im || um[1] !== r.u.id) return;
+            var t = tally(row.placement_count), key = im[1] + "|" + im[2], it = r.u.im[key] || (r.u.im[key] = { id: im[1], copies: +im[2], name: itemName(im[1], names), n: 0, nAdj: 0, d: 0 });
+            it.n += t.n; if (base && base.n3 >= 30 && t.n >= 5) { it.nAdj += t.n; it.d += t.n * (t.w / t.n - base.w3 / base.n3); }
+          });
+        });
+        carriers.forEach(function (u) { u.items = Object.keys(u.im).map(function (key) { var it = u.im[key]; it.adj = it.nAdj >= 30 ? it.d / it.nAdj : null; return it; }); });
+        return { units: live, carriers: carriers };
+      });
+    });
+    itemMem[k] = { t: Date.now(), p: p }; p.catch(function () { delete itemMem[k]; });
+    return p;
+  }
+  function pct(x) { return (100 * x).toFixed(x < 0.1 ? 1 : 0) + "%"; }
+  function hcell(text, tip) { var th = el("th", null, text); if (tip) th.title = tip; return th; }
+  function itemsPanel(c, box) {
+    var unitOf = {}; (c.units || []).forEach(function (u) { unitOf[u.id] = u; });
+    box.appendChild(el("h2", null, "Items on " + settings.cur));
+    var note = el("p", "msg", "Pulling item data…"); box.appendChild(note);
+    itemData(c, arguments[2]).then(function (data) {
+      if (!box.isConnected) return;
+      var live = data.units.slice().sort(function (a, b) { return b.s3 - a.s3 || b.n3 - a.n3; });
+      if (!live.length) { note.textContent = "No boards on " + settings.cur + " to read items from."; return; }
+      note.remove();
+      var grid = el("div", "igrid"), left = el("div"), right = el("div"); grid.appendChild(left); grid.appendChild(right); box.appendChild(grid);
+      var t = el("table", "mini num"); t.appendChild(el("caption", null, "Who wants the items"));
+      var hr = el("tr"); hr.appendChild(hcell("Unit")); hr.appendChild(hcell("3 items", "Share of this comp's boards where the unit holds 3 items"));
+      hr.appendChild(hcell("With 3 vs without", "Change in average place when this unit holds 3 items, against boards with the same total number of normal items where it does not"));
+      var th = el("thead"); th.appendChild(hr); t.appendChild(th);
+      var tb2 = el("tbody");
+      live.forEach(function (u) {
+        var tr = el("tr"), td = el("td"); td.appendChild(unitChip({ id: u.id, name: unitOf[u.id].name, cost: unitOf[u.id].cost, stars: 1 })); tr.appendChild(td);
+        tr.appendChild(el("td", null, pct(u.s3)));
+        var dd = el("td"); dd.appendChild(delta(u.adj, 2, true)); dd.title = u.adj != null ? fmt(u.with3) + " boards with 3 items against " + fmt(u.without) + " without" : "Too few boards on one side to compare"; if (u.adj != null && Math.min(u.with3, u.without) < 100) dd.style.opacity = ".6"; tr.appendChild(dd); tb2.appendChild(tr);
+      });
+      t.appendChild(tb2); left.appendChild(t);
+      if (!data.carriers.length) { right.appendChild(el("p", "msg", "No unit in this comp holds items often enough to show a build.")); return; }
+      var bg = el("div", "bgrid"); right.appendChild(bg);
+      data.carriers.forEach(function (u) {
+        var floor = Math.max(30, 0.03 * u.base3), list = u.items.filter(function (i) { return i.n >= floor && !/^DA_Component_/.test(i.id); }).sort(function (a, b) { return b.n - a.n; }).slice(0, 7);
+        var bt = el("table", "mini num"), bc = el("caption"); bc.appendChild(unitChip({ id: u.id, name: unitOf[u.id].name, cost: unitOf[u.id].cost, stars: 1 })); bt.appendChild(bc);
+        var h2r = el("tr"); h2r.appendChild(hcell("Item")); h2r.appendChild(hcell("On", "Share of boards where this unit holds 3 items and one of them is this item"));
+        h2r.appendChild(hcell("vs other builds", "Change in average place against this unit's other 3-item builds, on boards with the same total number of normal items"));
+        var bh = el("thead"); bh.appendChild(h2r); bt.appendChild(bh);
+        var bb = el("tbody");
+        list.forEach(function (i) {
+          var tr = el("tr"); var itd = el("td"); itd.appendChild(itemIcon(i.id, i.name, i.copies)); tr.appendChild(itd); tr.appendChild(el("td", null, u.base3 ? pct(Math.min(1, i.n / u.base3)) : "–"));
+          var dd = el("td"); dd.appendChild(delta(i.adj, 2, true)); tr.appendChild(dd); bb.appendChild(tr);
+        });
+        if (!list.length) { var tr0 = el("tr"), td0 = el("td", null, "No item shows up often enough."); td0.colSpan = 3; tr0.appendChild(td0); bb.appendChild(tr0); }
+        bt.appendChild(bb); bg.appendChild(bt);
+      });
+    }, function () { if (box.isConnected) { note.className = "msg err"; note.textContent = "Item data did not load. Close and reopen this comp to try again."; } });
+  }
+  function status() {
+    var s = $("status"), p = progress; s.className = "status";
+    if (p.done < p.total) { s.textContent = "Pulling stats, " + p.done + " of " + p.total + " comps"; return; }
+    if (p.failed || p.totalsFailed) { s.className = "status err"; s.textContent = (p.failed === p.total ? "MetaTFT did not answer. Check your connection, then refresh." : p.failed ? p.failed + " comps failed to load. Refresh to try them again." : "Play rates are missing. Refresh to try again."); return; }
+    s.textContent = p.at ? "Pulled " + p.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  }
+  $("refresh").addEventListener("click", function () { loadAll(true); });
+  (function () {
+    var menu = $("fltMenu");
+    function num(id, a) { var v = $(id).value.trim(); if (v === "") return null; var n = Math.round(+v); return n >= 0 ? Math.max(a.floor || 0, Math.min(a.list ? a.cap : 99, n)) : null; }
+    function apply() {
+      var before = fx(), on = 0;
+      FKEYS.forEach(function (k) {
+        var lo = num("f-" + k + "-lo", AXES[k]), hi = num("f-" + k + "-hi", AXES[k]); if (lo != null && hi != null && lo > hi) { var t = lo; lo = hi; hi = t; }
+        $("f-" + k + "-lo").value = lo == null ? "" : String(lo); $("f-" + k + "-hi").value = hi == null ? "" : String(hi);
+        if (lo == null && hi == null) delete st.flt[k]; else { st.flt[k] = [lo, hi]; on++; }
+      });
+      st.emb = $("f-emb").value || ""; if (st.emb) on++;
+      $("fltSum").textContent = on ? "Filters: " + on + " on" : "Filters"; $("fltDd").classList.toggle("on", on > 0); $("fltClear").hidden = !on;
+      if (fx() !== before) loadAll(false);
+    }
+    FKEYS.forEach(function (k) {
+      var row = el("div", "frow"); row.appendChild(el("span", null, FNAMES[k]));
+      ["lo", "hi"].forEach(function (e, i) { if (i) row.appendChild(el("span", "to", "to")); var inp = el("input", "nfld"); inp.type = "number"; inp.min = "0"; inp.max = "99"; inp.step = "1"; inp.id = "f-" + k + "-" + e; inp.placeholder = "any"; inp.setAttribute("aria-label", FNAMES[k] + (i ? ", most" : ", fewest")); inp.addEventListener("change", apply); row.appendChild(inp); });
+      menu.appendChild(row);
+    });
+    // a specific emblem somewhere on the board; the list is whatever emblems MetaTFT has seen on this patch
+    var erow = el("div", "frow one"); erow.appendChild(el("span", null, "Has emblem")); var esel = el("select", "nfld"); esel.id = "f-emb"; esel.setAttribute("aria-label", "Has emblem");
+    var any = el("option", null, "Any"); any.value = ""; esel.appendChild(any); esel.addEventListener("change", apply); erow.appendChild(esel); menu.appendChild(erow);
+    var embLoaded = false;
+    $("fltDd").addEventListener("toggle", function () {
+      if (!$("fltDd").open || embLoaded) return; embLoaded = true; any.textContent = "Loading…";
+      Promise.all([explore("items", []), itemNames()]).then(function (res) {
+        var list = res[0].map(function (r) { return String(r.items || ""); }).filter(function (id) { return /Emblem/.test(id); }).map(function (id) { return { id: id, name: itemName(id, res[1]) }; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+        any.textContent = "Any"; list.forEach(function (e) { var o = el("option", null, e.name); o.value = e.id; esel.appendChild(o); });
+        if (!list.length) any.textContent = "No emblems found";
+      }, function () { embLoaded = false; any.textContent = "Could not load, reopen to retry"; });
+    });
+    var clr = el("button", "clear", "Clear filters"); clr.type = "button"; clr.id = "fltClear"; clr.hidden = true;
+    clr.addEventListener("click", function () { FKEYS.forEach(function (k) { $("f-" + k + "-lo").value = ""; $("f-" + k + "-hi").value = ""; }); esel.value = ""; apply(); });
+    menu.appendChild(clr);
+    document.addEventListener("click", function (e) { var d = $("fltDd"); if (d.open && !d.contains(e.target)) d.open = false; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") $("fltDd").open = false; });
+  })();
+  RANKS.forEach(function (r) { var o = el("option", null, rankName(r) + (r === "CHALLENGER" ? "" : "+")); o.value = r; $("minRank").appendChild(o); });
+  $("minRank").value = settings.rank;
+  $("cmp").value = "0";
+  $("cmp").addEventListener("change", function (e) {
+    // one comparison at a time: picking "with vs without" turns the others off, and picking any other turns it off
+    var v = e.target.value; un.vsItems = v === "items"; st.compare = v === "0" || v === "items" ? false : v; loadAll(false);
+  });
+  $("minRank").addEventListener("change", function (e) { settings.rank = e.target.value; LS.set("tct.settings", settings); loadAll(false); });
+
+  function persist() { var ok = LS.set(compsKey(), comps.map(function (c) { return { id: c.id, order: c.order, title: c.title, style: c.style, url: c.url || "", units: c.units, teamCode: c.teamCode, teamCodeTruncated: !!c.teamCodeTruncated }; })); fileWrite(); return ok || fsx.on; }
+  // the Manage tab writes through this; it keeps the same calls a remote store would take
+  DB = { doc: function (path) {
+    var id = path.split("/")[1];
+    return {
+      set: function (d) { return new Promise(function (ok, fail) {
+        var x = { id: id, order: d.order, title: d.title, style: d.style, url: d.url || "", units: d.units, teamCode: d.teamCode, teamCodeTruncated: !!d.teamCodeTruncated }, i = -1, before = comps.slice();
+        comps.forEach(function (c, n) { if (c.id === id) i = n; });
+        var fresh = i < 0; if (fresh) comps.push(x); else comps[i] = x;
+        if (!persist()) { comps = before; fail({ code: "storage" }); return; }
+        if (fresh) progress.total++; else if (before[i]._state !== "loading") { progress.done--; if (before[i]._state === "error") progress.failed--; }
+        render(); loadComp(x, false, run).then(function () { if (progress.done >= progress.total) { progress.at = new Date(); status(); } }); status();
+        ok();
+      }); },
+      delete: function () { return new Promise(function (ok, fail) {
+        var before = comps.slice(), gone = comps.filter(function (c) { return c.id === id; })[0];
+        comps = comps.filter(function (c) { return c.id !== id; });
+        if (!persist()) { comps = before; fail({ code: "storage" }); return; }
+        if (gone) { progress.total--; if (gone._state !== "loading") { progress.done--; if (gone._state === "error") progress.failed--; } }
+        render(); status(); ok();
+      }); }
+    };
+  } };
+
+  // settings. By default the patches follow MetaTFT's own patch list; typing patches in and saving switches that off.
+  if (settings.auto !== false) settings.auto = true;
+  function followText() { return "Following MetaTFT: " + setLabel() + (isPbe() ? " on PBE" : "") + ", patch " + settings.cur + (settings.prev !== settings.cur ? ", compared with " + settings.prev : "") + "."; }
+  function setLabel() { return "Set " + String(settings.set).replace(/^TFTSet/, ""); }
+  function patchUi() {
+    $("setServer").value = settings.server;
+    $("setPrev").value = settings.prev; $("setCur").value = settings.cur; $("setSet").value = settings.set; $("setAuto").checked = settings.auto;
+    $("setPrev").disabled = $("setCur").disabled = $("setSet").disabled = settings.auto; $("patchGo").hidden = settings.auto;
+  }
+  // MetaTFT's patch list, newest first, e.g. 18.5c, 18.5b, 18.5. The previous patch is the next one with a real sample
+  // (a patch that only ran for minutes, like 18.5 before 18.5b, is skipped).
+  function detectPatches() {
+    return fetch("https://api-hc.metatft.com/tft-stat-api/games?days=1").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) {
+      function tidy(arr) { return (Array.isArray(arr) ? arr : []).filter(function (x) { return x && /^\d+\.\d+$/.test(x.patch); }).map(function (x) { return { label: x.patch + String(x.b_patch_version || "").toLowerCase(), set: +x.patch.split(".")[0], count: +x.count || 0 }; }); }
+      var live = tidy(j && j.patch && j.patch.patch_data), pbe = tidy(j && j.patch && j.patch.pbe_patch_data);
+      var usePbe = settings.server === "pbe" || (settings.server === "auto" && pbe.length && (!live.length || pbe[0].set > live[0].set));
+      var list = usePbe ? pbe : live; if (!list.length) throw new Error("no patches");
+      // the previous patch must be from the same set; a patch that only ran briefly is skipped
+      var cur = list[0], same = list.filter(function (x) { return x.set === cur.set && x.label !== cur.label; }), prev = same.filter(function (x) { return x.count >= 100000; })[0] || same[0] || null;
+      return { cur: cur.label, prev: prev ? prev.label : cur.label, set: "TFTSet" + cur.set, queue: usePbe ? "PBE" : "1100" };
+    });
+  }
+  function applyDetected(d) {
+    var changed = d.cur !== settings.cur || d.prev !== settings.prev || d.queue !== settings.queue, setChanged = d.set !== settings.set;
+    settings.cur = d.cur; settings.prev = d.prev; settings.set = d.set; settings.queue = d.queue; LS.set("tct.settings", settings); meta.set = d.set; patchUi();
+    return { changed: changed || setChanged, setChanged: setChanged };
+  }
+  $("setAuto").addEventListener("change", function (e) {
+    settings.auto = e.target.checked; LS.set("tct.settings", settings); patchUi();
+    if (!settings.auto) { setMsg("patchMsg", "Type the two patches to compare, then save.", ""); return; }
+    setMsg("patchMsg", "Checking MetaTFT for the latest patches…", "");
+    detectPatches().then(function (d) { var r = applyDetected(d); setMsg("patchMsg", followText(), "ok"); if (r.setChanged) switchSet(); else if (r.changed) loadAll(false); },
+      function () { setMsg("patchMsg", "MetaTFT's patch list did not load. Keeping " + settings.cur + " for now.", "err"); });
+  });
+  $("setServer").addEventListener("change", function (e) {
+    settings.server = e.target.value; LS.set("tct.settings", settings);
+    if (!settings.auto) { queueForSet(settings.set).then(function (q) { settings.queue = q; LS.set("tct.settings", settings); loadAll(false); }); return; }
+    setMsg("patchMsg", "Checking MetaTFT for the latest patches…", "");
+    detectPatches().then(function (d) { var r = applyDetected(d); setMsg("patchMsg", followText(), "ok"); if (r.setChanged) switchSet(); else loadAll(false); },
+      function () { setMsg("patchMsg", "MetaTFT's patch list did not load. Keeping " + settings.cur + " for now.", "err"); });
+  });
+  patchUi();
+  // "Newest set" keeps whichever server it last found the newest set on (PBE while a set is only on PBE), so typing your own patches doesn't switch to ranked
+  function queueFor(server) { return server === "pbe" ? "PBE" : server === "live" ? "1100" : (settings.queue || "1100"); }
+  function queueForSet(set) {
+    if (settings.server !== "auto") return Promise.resolve(queueFor(settings.server));
+    return detectPatches().then(function (d) { return set === d.set ? d.queue : "1100"; }, function () { return settings.queue || "1100"; });
+  }
+  $("patchForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var p = $("setPrev").value.trim(), c = $("setCur").value.trim(), t = $("setSet").value.trim();
+    if (!validPatch(p) || !validPatch(c)) { setMsg("patchMsg", "Fill in both patches.", "err"); return; }
+    if (!/^TFTSet\w+$/.test(t)) { setMsg("patchMsg", "Write the set like TFTSet19.", "err"); return; }
+    var setChanged = t !== settings.set;
+    settings.prev = p; settings.cur = c; settings.set = t; settings.auto = false; settings.server = $("setServer").value; meta.set = t; patchUi();
+    setMsg("patchMsg", "Saved. Pulling " + p + " and " + c + " now.", "ok");
+    queueForSet(t).then(function (q) { settings.queue = q; LS.set("tct.settings", settings); if (setChanged) switchSet(); else loadAll(false); });
+  });
+
+  // ---- comps file. Started with "Start TFT Tracker.bat", the page is served by server.py, which reads and writes
+  // tft-comps.json next to it. Opened straight from disk, a browser cannot write files, so comps stay in browser storage.
+  var fsx = { on: false, state: "none", note: "", chain: Promise.resolve(), timer: null };
+  var SERVED = /^https?:$/.test(location.protocol) && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  // On GitHub Pages the comps live in tft-comps.json next to this page in the site's repository, read and written through
+  // GitHub's API. Reading needs nothing; saving needs a token with write access to that repository, kept in this browser.
+  var GH = /\.github\.io$/i.test(location.hostname) ? { owner: location.hostname.split(".")[0], repo: null, path: null, sha: null } : null;
+  function ghToken() { try { return localStorage.getItem("tct.ghToken") || ""; } catch (e) { return ""; } }
+  function ghFetch(url, opts) {
+    opts = opts || {}; var h = { Accept: "application/vnd.github+json" }, t = ghToken(); if (t) h.Authorization = "Bearer " + t; if (opts.body) h["Content-Type"] = "application/json";
+    return fetch("https://api.github.com" + url, { method: opts.method || "GET", headers: h, body: opts.body, cache: "no-store" });
+  }
+  // a user site (owner.github.io) serves its repository from the root; a project site serves repository "x" under /x/
+  function ghWhere() {
+    if (GH.repo) return Promise.resolve(GH);
+    var dir = location.pathname.replace(/[^/]*$/, "").replace(/^\//, ""), first = dir.split("/")[0];
+    return ghFetch("/repos/" + GH.owner + "/" + GH.owner + ".github.io").then(function (r) {
+      if (r.ok) { GH.repo = GH.owner + ".github.io"; GH.path = dir + "tft-comps.json"; }
+      else { GH.repo = first; GH.path = dir.slice(first.length + 1) + "tft-comps.json"; }
+      return GH;
+    });
+  }
+  function b64utf8(text) { var bytes = new TextEncoder().encode(text), bin = ""; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+  function unb64utf8(b) { var bin = atob(String(b).replace(/\s/g, "")), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+  function ghGet() {
+    return ghWhere().then(function () { return ghFetch("/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH.path.split("/").map(encodeURIComponent).join("/")); })
+      .then(function (r) { if (r.status === 404) { GH.sha = null; return null; } if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { if (!j) return null; GH.sha = j.sha; return unb64utf8(j.content); });
+  }
+  function ghPut(text, retried) {
+    if (!ghToken()) return Promise.reject({ code: "token" });
+    var body = { message: "Update TFT comps", content: b64utf8(text) }; if (GH.sha) body.sha = GH.sha;
+    return ghWhere().then(function () { return ghFetch("/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH.path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify(body) }); })
+      .then(function (r) {
+        if (r.ok) return r.json().then(function (j) { GH.sha = j && j.content && j.content.sha || null; });
+        // someone saved from another device in between: take their version's id and write ours over it
+        if ((r.status === 409 || r.status === 422) && !retried) return ghGet().then(function () { return ghPut(text, true); });
+        throw { code: r.status === 401 || r.status === 403 ? "token" : "http", status: r.status };
+      });
+  }
+  function cleanComps(list) {
+    var good = (list || []).filter(function (c) { return c && typeof c.title === "string" && Array.isArray(c.units) && c.units.length && c.units.every(function (u) { return u && typeof u.id === "string" && typeof u.name === "string"; }); });
+    return good.map(function (c, i) { var us = c.units.map(function (u) { return { name: u.name, id: u.id, cost: +u.cost || 1, stars: +u.stars || 1 }; }); return { id: String(c.id || "custom-" + i + "-" + Date.now().toString(36)), order: +c.order || i, title: c.title, style: String(c.style || "Other"), url: String(c.url || ""), units: us, teamCode: encodeCode(us), teamCodeTruncated: us.length > 10 }; });
+  }
+  function compsJson() { return JSON.stringify({ set: settings.set, comps: comps.map(function (c) { return { id: c.id, order: c.order, title: c.title, style: c.style, url: c.url || "", units: c.units, teamCode: c.teamCode, teamCodeTruncated: !!c.teamCodeTruncated }; }) }, null, 1); }
+  function fileUi() {
+    var bar = $("fileBar"), msg = $("bakMsg");
+    bar.hidden = fsx.state !== "error" && fsx.state !== "none";
+    if (GH) { bar.hidden = fsx.state !== "error"; $("ghForm").hidden = $("ghHelp").hidden = false; $("ghToken").placeholder = ghToken() ? "Token saved (hidden)" : "github_pat_…"; }
+    $("fileBarText").textContent = fsx.state === "error" ? fsx.note : "Comps are not being saved to a file. Close this tab and open the tracker with “Start TFT Tracker.bat” in the TFT stats folder.";
+    msg.className = "msg" + (fsx.state === "error" ? " err" : fsx.state === "ready" ? " ok" : "");
+    msg.textContent = GH && fsx.state === "ready" ? (ghToken() ? "Comps are saved in tft-comps.json in the " + (GH.repo || "site's") + " repository after every change, so every device sees them." : "Comps load from tft-comps.json in the " + (GH.repo || "site's") + " repository. Add a GitHub token below to save changes there.") + (fsx.note ? " " + fsx.note : "")
+      : fsx.state === "ready" ? "Comps are saved in tft-comps.json in the TFT stats folder and rewritten after every change." + (fsx.note ? " " + fsx.note : "")
+      : fsx.state === "error" ? fsx.note
+      : "Opened straight from disk, so comps are only kept in this browser. Use “Start TFT Tracker.bat” to keep them in tft-comps.json.";
+    $("fileFallback").hidden = fsx.state === "ready";
+  }
+  function api(method, body) {
+    if (GH) return method === "GET" ? ghGet() : ghPut(body);
+    return fetch("/api/comps", { method: method, headers: { "Content-Type": "application/json", "X-TCT": "1" }, body: body, cache: "no-store" })
+      .then(function (r) { if (r.status === 404 && method === "GET") return null; if (!r.ok) throw new Error("HTTP " + r.status); return method === "GET" ? r.text() : null; });
+  }
+  function fileWrite() {
+    if (!fsx.on) return;
+    clearTimeout(fsx.timer);
+    fsx.timer = setTimeout(function () {
+      var text = compsJson();
+      fsx.chain = fsx.chain.then(function () { return api("PUT", text); }).then(function () { if (fsx.state !== "ready") { fsx.state = "ready"; fsx.note = ""; fileUi(); } },
+        function (err) {
+          fsx.state = "error";
+          fsx.note = !GH ? "Could not save to tft-comps.json. Is the tracker's window still open? Your changes are kept in this browser and will be written once it's back."
+            : err && err.code === "token" ? (ghToken() ? "GitHub refused the token, so this change is only in this browser. Check that the token can write to this site's repository, then save it again in Manage." : "This change is only in this browser. Add a GitHub token in Manage to save comps for every device.")
+            : "Could not save to GitHub, so this change is only in this browser. It will be sent with your next change.";
+          fileUi();
+        });
+    }, 250);
+  }
+  function fileInit() {
+    if (!SERVED && !GH) { fileUi(); return Promise.resolve(); }
+    return api("GET").then(function (text) {
+      fsx.on = true;
+      if (text == null) { fsx.state = "ready"; fsx.note = "Created it from the comps this browser had."; fileUi(); fileWrite(); return; }
+      var list; try { var j = JSON.parse(text); list = cleanComps(Array.isArray(j) ? j : j.comps); } catch (e) { list = null; }
+      // a comps file from another set (for example Set 18's list) isn't loaded into this set; it is replaced on the next save
+      if (list && j && j.set && j.set !== settings.set) { fsx.on = true; comps = localComps(); fsx.state = "ready"; fsx.note = "tft-comps.json held " + String(j.set).replace(/^TFTSet/, "Set ") + " comps, so " + setLabel() + " starts with its own list and the file is rewritten on the next change."; fileUi(); return; }
+      if (!list) { fsx.on = false; fsx.state = "error"; fsx.note = "tft-comps.json isn't a comp list this page can read, so it was left alone and nothing will be saved to it. Fix or delete the file, then reload."; fileUi(); return; }
+      comps = list; LS.set(compsKey(), JSON.parse(compsJson()).comps); fsx.state = "ready"; fsx.note = ""; fileUi();
+    }, function () { fsx.state = "error"; fsx.note = GH ? "The comps file on GitHub didn't load, so this shows the comps kept in this browser. Reload to try again." : "The tracker's helper didn't answer, so comps are only kept in this browser. Restart it with “Start TFT Tracker.bat”."; fileUi(); });
+  }
+
+  $("ghForm").addEventListener("submit", function (e) {
+    e.preventDefault(); var t = $("ghToken").value.trim(); if (!t) return;
+    try { localStorage.setItem("tct.ghToken", t); } catch (err) {} $("ghToken").value = "";
+    // check the token can write by saving the current list
+    fsx.on = true; api("PUT", compsJson()).then(function () { fsx.state = "ready"; fsx.note = "Token saved."; fileUi(); },
+      function () { fsx.state = "error"; fsx.note = "GitHub refused that token. It needs \"Contents: Read and write\" on this site's repository."; fileUi(); });
+  });
+  $("ghForget").addEventListener("click", function () { try { localStorage.removeItem("tct.ghToken"); } catch (e) {} fsx.note = "Token removed from this browser."; fileUi(); });
+
+  // fallback for browsers without file access: manual export and import
+  $("expBtn").addEventListener("click", function () {
+    var blob = new Blob([compsJson()], { type: "application/json" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "tft-comps.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+  $("impFile").addEventListener("change", function (e) {
+    var f = e.target.files[0]; if (!f) return; var rd = new FileReader();
+    rd.onload = function () {
+      var list; try { var j = JSON.parse(rd.result); list = cleanComps(Array.isArray(j) ? j : j.comps); } catch (err) { list = []; }
+      if (list.length) { comps = list; persist(); edit = null; delId = null; loadAll(false); } else setMsg("bakMsg", "That file doesn't hold a comp list this page can read.", "err");
+      e.target.value = "";
+    };
+    rd.readAsText(f);
+  });
+  var resetArmed = false;
+  $("resetBtn").addEventListener("click", function () {
+    if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Click again to replace your comps"; setTimeout(function () { resetArmed = false; $("resetBtn").textContent = "Reset to the starting list"; }, 4000); return; }
+    resetArmed = false; $("resetBtn").textContent = "Reset to the starting list";
+    comps = defaultComps(); persist(); edit = null; delId = null; loadAll(false);
+  });
+
+  // Units (names, costs, team planner numbers) and item names for the current set, from MetaTFT's own data file for that set.
+  // A unit's ID is the one MetaTFT's explorer uses: its apiName, or its first DA_ asset name when the apiName isn't a DA_ name.
+  var setDataMem = {};
+  function setData(force) {
+    var set = settings.set, key = "tct.setdata." + set;
+    if (!force && setDataMem[set]) return setDataMem[set];
+    var saved = LS.get(key, null);
+    if (!force && saved && saved.v === 7 && saved.units && Date.now() - saved.t < 24 * 3600000) return (setDataMem[set] = Promise.resolve(saved));
+    var p = fetch("https://data.metatft.com/lookups/" + encodeURIComponent(set) + "_latest_en_us.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (j) {
+      var units = {}, items = {};
+      (j.units || []).forEach(function (u) {
+        // shop units only: this drops variants such as augment overrides that the explorer doesn't list
+        if (!u || !(u.cost > 0) || !(u.traits || []).length || !(+u.codeValue > 0) || u.shopUnit === false) return;
+        var id = /^DA_/.test(u.apiName) ? u.apiName : ((u.assetNames || []).filter(function (a) { return /^DA_/.test(a); })[0] || u.apiName);
+        units[id] = { code: +u.codeValue, name: String(u.name || id), cost: +u.cost, traits: (u.traits || []).map(String), unlock: u.unlock ? String(u.unlock.manual_conditions || "Unlockable").replace(/<[^>]*>/g, "").trim() || "Unlockable" : "" };
+      });
+      var kinds = {}, descs = {};
+      (j.items || []).forEach(function (x) {
+        if (!x || !x.apiName) return; if (x.name) items[x.apiName] = String(x.name);
+        var dsc = itemText(x); if (dsc.stats || dsc.text) descs[x.apiName] = dsc;
+        var tg = [].concat(x.tags || [], x.itemTags || []).join(" ");
+        kinds[x.apiName] = /\bEmblem\b|Item\.Emblem/.test(tg) ? "emblem" : /\bArtifact\b|Item\.Artifact/.test(tg) ? "artifact" : /\bRadiant\b|Item\.Radiant/.test(tg) ? "radiant" : /Item\.Component/.test(tg) ? "component" : /Item\.Craftable/.test(tg) ? "craft" : "other";
+      });
+      if (!Object.keys(units).length) throw new Error("no units");
+      var traitIds = {}, traitUnique = {}; (j.traits || []).forEach(function (t) { if (t && t.name && t.apiName) { traitIds[String(t.name)] = t.apiName; if (t.type === "unique") traitUnique[String(t.name)] = 1; } });
+      var d = { v: 7, t: Date.now(), units: units, items: items, kinds: kinds, descs: descs, traitIds: traitIds, traitUnique: traitUnique }; LS.set(key, d); return d;
+    }).catch(function (e) { delete setDataMem[set]; if (saved && saved.units) return saved; throw e; });
+    setDataMem[set] = p; return p;
+  }
+  function loadUnits(force) { return setData(force).then(function (d) { meta.units = d.units; ITEM_DESC = d.descs || {}; ITEM_NAME = d.items || {}; meta.traitIds = d.traitIds || {}; meta.traitUnique = d.traitUnique || {}; if (view === "manage") manage(); }, function () {}); }
+
+  // comps saved in this browser are kept per set, under tct.comps.<set>; through the helper they live in tft-comps.json
+  function compsKey() { return "tct.comps." + settings.set; }
+  function defaultComps() { return []; }
+  function localComps() {
+    var v = LS.get(compsKey(), null); if (Array.isArray(v)) return v;
+    return defaultComps();
+  }
+  // switching to another set (new set released, or the Set box changed): load that set's units, comps and stats
+  function switchSet() { meta.set = settings.set; meta.units = {}; comps = localComps(); edit = null; delId = null; return Promise.all([fileInit(), loadUnits(false)]).then(function () { loadAll(false); }); }
+
+  // start
+  meta = { set: settings.set, patches: [settings.prev, settings.cur], patchInfo: {}, units: {} };
+  comps = localComps();
+  if (settings.auto) {
+    // wait briefly for MetaTFT's patch list so the first pull is for the right set and patch; fall back to the saved ones
+    var gate = new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); });
+    Promise.race([detectPatches().catch(function () { return null; }), gate]).then(function (d) {
+      var before = settings.set;
+      if (d) { applyDetected(d); setMsg("patchMsg", followText(), "ok"); }
+      else setMsg("patchMsg", "MetaTFT's patch list did not load, so this uses the last known patches: " + settings.cur + " and " + settings.prev + ".", "err");
+      if (settings.set !== before) switchSet(); else Promise.all([fileInit(), loadUnits(false)]).then(function () { loadAll(false); });
+    });
+  } else {
+    // typed patches with "Newest set": check which server that set is on before the first pull
+    var gate2 = new Promise(function (ok) { setTimeout(function () { ok(settings.queue); }, 4000); });
+    Promise.race([settings.server === "auto" ? queueForSet(settings.set) : Promise.resolve(queueFor(settings.server)), gate2]).then(function (q) {
+      if (q && q !== settings.queue) { settings.queue = q; LS.set("tct.settings", settings); patchUi(); }
+      Promise.all([fileInit(), loadUnits(false)]).then(function () { loadAll(false); });
+    });
+  }
+  if (view === "trends") trendsShown();
+})();
+</script>
+
+<div id="itemTip" role="tooltip" hidden></div>
+</body>
+</html>

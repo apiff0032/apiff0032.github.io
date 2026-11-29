@@ -1,0 +1,1235 @@
+{
+ "set": "TFTSet19",
+ "comps": [
+  {
+   "id": "set-19-malzahar-prodigy",
+   "order": 1,
+   "title": "Malzahar Prodigy",
+   "style": "3-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-malzahar-prodigy",
+   "units": [
+    {
+     "name": "Neeko",
+     "id": "DA_Neeko19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Lux",
+     "id": "DA_Lux19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Malzahar",
+     "id": "DA_Malzahar19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Alune",
+     "id": "DA_Alune19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Ekko",
+     "id": "DA_Ekko19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Leona",
+     "id": "DA_Leona19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Braum",
+     "id": "DA_Braum19",
+     "cost": 3,
+     "stars": 3
+    }
+   ],
+   "teamCode": "0241c4174183ee3fc4123f6000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-renata-guards",
+   "order": 2,
+   "title": "Renata Guards",
+   "style": "2-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-renata-guards",
+   "units": [
+    {
+     "name": "Renata Glasc",
+     "id": "DA_RenataGlasc19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Nasus",
+     "id": "DA_Nasus19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Lillia",
+     "id": "DA_Lillia19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Jax",
+     "id": "DA_Jax19",
+     "cost": 2,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0242344a413411407000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-kda-reroll",
+   "order": 3,
+   "title": "K/DA RE/ROLL",
+   "style": "1-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-kda-reroll",
+   "units": [
+    {
+     "name": "Neeko",
+     "id": "DA_Neeko19",
+     "cost": 1,
+     "stars": 3
+    },
+    {
+     "name": "Kai'Sa",
+     "id": "DA_Kaisa19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Gragas",
+     "id": "DA_Gragas19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Ekko",
+     "id": "DA_Ekko19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Lillia",
+     "id": "DA_Lillia19",
+     "cost": 1,
+     "stars": 3
+    }
+   ],
+   "teamCode": "0241c40a4033fc413000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-firestarter",
+   "order": 5,
+   "title": "KDA Ahri",
+   "style": "4-Cost Fast 8",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-firestarter",
+   "units": [
+    {
+     "name": "Ahri",
+     "id": "DA_19_Ahri",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Gragas",
+     "id": "DA_Gragas19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Garen",
+     "id": "DA_Garen19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Lillia",
+     "id": "DA_Lillia19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Evelynn",
+     "id": "DA_Evelynn19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Leona",
+     "id": "DA_Leona19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Kai'Sa",
+     "id": "DA_Kaisa19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Neeko",
+     "id": "DA_Neeko19",
+     "cost": 1,
+     "stars": 1
+    }
+   ],
+   "teamCode": "023e94034014133fe41240a41c000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-rock-idol",
+   "order": 7,
+   "title": "Rock Idol",
+   "style": "4-Cost Fast 8",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-rock-idol",
+   "units": [
+    {
+     "name": "Vayne",
+     "id": "DA_Vayne19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Pyke",
+     "id": "DA_Pyke19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Varus",
+     "id": "DA_Varus19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Olaf",
+     "id": "DA_Olaf19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Locke",
+     "id": "DA_Locke19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Samira",
+     "id": "DA_Samira19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Camille",
+     "id": "DA_Camille19",
+     "cost": 2,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0243742d4204364474144253f8000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-heartsteel",
+   "order": 8,
+   "title": "Heartsteel",
+   "style": "4-Cost Fast 8",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-heartsteel",
+   "units": [
+    {
+     "name": "Kayn",
+     "id": "DA_Kayn19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Sett",
+     "id": "DA_Sett19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Ezreal",
+     "id": "DA_Ezreal19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Leona",
+     "id": "DA_Leona19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Yone",
+     "id": "DA_Yone19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Alune",
+     "id": "DA_Alune19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Aphelios",
+     "id": "DA_Aphelios19",
+     "cost": 5,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0240e4283ff41141243e3ee3f1000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-slayer-viego",
+   "order": 11,
+   "title": "Slayer Viego",
+   "style": "3-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-slayer-viego",
+   "units": [
+    {
+     "name": "Briar",
+     "id": "DA_Briar19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Viego",
+     "id": "DA_Viego19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Kayn",
+     "id": "DA_Kayn19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Yone",
+     "id": "DA_Yone19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Amumu",
+     "id": "DA_Amumu19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "023f743940e43e3ef000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-pentakayle",
+   "order": 12,
+   "title": "PentaKayle",
+   "style": "4-Cost Fast 8",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-pentakayle",
+   "units": [
+    {
+     "name": "Kayle",
+     "id": "DA_Kayle19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Mordekaiser",
+     "id": "DA_Mordekaiser19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Yorick",
+     "id": "DA_Yorick19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Viego",
+     "id": "DA_Viego19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Locke",
+     "id": "DA_Locke19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Olaf",
+     "id": "DA_Olaf19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Karthus",
+     "id": "DA_Karthus19",
+     "cost": 2,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0240d44b42d43f43941444740b000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-arcanist-karthus-mwmqb44l",
+   "order": 16,
+   "title": "Arcanist Karthus",
+   "style": "2-Cost Reroll",
+   "url": "",
+   "units": [
+    {
+     "name": "Annie",
+     "id": "DA_Annie19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Illaoi",
+     "id": "DA_Illaoi19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Karthus",
+     "id": "DA_Karthus19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Braum",
+     "id": "DA_Braum19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "023f040540b3f642d000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-hyperpop-seraphine-mwmqc0ht",
+   "order": 20,
+   "title": "Hyperpop Seraphine",
+   "style": "1-Cost Reroll",
+   "url": "",
+   "units": [
+    {
+     "name": "Kobuko",
+     "id": "DA_Kobuko19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Ziggs",
+     "id": "DA_Ziggs19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Lulu",
+     "id": "DA_Lulu19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Seraphine",
+     "id": "DA_Seraphine19_Indie",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Tristana",
+     "id": "DA_Tristana19",
+     "cost": 2,
+     "stars": 1
+    }
+   ],
+   "teamCode": "02410444416427434000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-kat-kayn-slayers-mwmrwvj1",
+   "order": 22,
+   "title": "Kat Kayn Slayers",
+   "style": "1-Cost Reroll",
+   "url": "",
+   "units": [
+    {
+     "name": "Katarina",
+     "id": "DA_Katarina19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Kayn",
+     "id": "DA_Kayn19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Seraphine",
+     "id": "DA_Seraphine19_Indie",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0240c40e427411000000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-classic-jazz-mwrb7gqx",
+   "order": 24,
+   "title": "Classic Jazz",
+   "style": "4-Cost Fast 8",
+   "url": "",
+   "units": [
+    {
+     "name": "Lucian",
+     "id": "DA_Lucian19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Jhin",
+     "id": "DA_Jhin19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Mel",
+     "id": "DA_Mel19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Thresh",
+     "id": "DA_Thresh19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Vladimir",
+     "id": "DA_Vladimir19",
+     "cost": 5,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0241540041140841943243a000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-zeri-9-mwrxlo9m",
+   "order": 25,
+   "title": "Zeri 9",
+   "style": "Fast 9",
+   "url": "",
+   "units": [
+    {
+     "name": "Zeri",
+     "id": "DA_Zeri19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Vi",
+     "id": "DA_Vi19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Leona",
+     "id": "DA_Leona19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Bard",
+     "id": "DA_Bard19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Dr. Mundo",
+     "id": "DA_DrMundo19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Nunu & Willump",
+     "id": "DA_Nunu19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Gragas",
+     "id": "DA_Gragas19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Jax",
+     "id": "DA_Jax19",
+     "cost": 2,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024434384123f43fb41e403400407000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-lucian-ez",
+   "order": 27,
+   "title": "Encore Ezreal",
+   "style": "2-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-lucian-ez",
+   "units": [
+    {
+     "name": "Sett",
+     "id": "DA_Sett19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Ezreal",
+     "id": "DA_Ezreal19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Lucian",
+     "id": "DA_Lucian19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Nasus",
+     "id": "DA_Nasus19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024283ff41544a400411000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-kda-eve-kaisa",
+   "order": 29,
+   "title": "K/DA Eve Kai'Sa",
+   "style": "3-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-kda-eve-kaisa",
+   "units": [
+    {
+     "name": "Lillia",
+     "id": "DA_Lillia19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Gragas",
+     "id": "DA_Gragas19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Samira",
+     "id": "DA_Samira19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Evelynn",
+     "id": "DA_Evelynn19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Kai'Sa",
+     "id": "DA_Kaisa19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Ekko",
+     "id": "DA_Ekko19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Neeko",
+     "id": "DA_Neeko19",
+     "cost": 1,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024134034253fe40a3fc41c000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-draven-kaisa",
+   "order": 31,
+   "title": "Draven Kai'Sa",
+   "style": "3-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-draven-kaisa",
+   "units": [
+    {
+     "name": "Gragas",
+     "id": "DA_Gragas19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Braum",
+     "id": "DA_Braum19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Draven",
+     "id": "DA_Draven19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Samira",
+     "id": "DA_Samira19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Kai'Sa",
+     "id": "DA_Kaisa19",
+     "cost": 3,
+     "stars": 3
+    },
+    {
+     "name": "Lillia",
+     "id": "DA_Lillia19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Amumu",
+     "id": "DA_Amumu19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024033f63fa42540a4133ef000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "set-19-ashe-reroll",
+   "order": 32,
+   "title": "Ashe Reroll",
+   "style": "2-Cost Reroll",
+   "url": "https://tftacademy.com/tierlist/comps/set-19-ashe-reroll",
+   "units": [
+    {
+     "name": "Ashe",
+     "id": "DA_Ashe19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Jax",
+     "id": "DA_Jax19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Renekton",
+     "id": "DA_Renekton19",
+     "cost": 2,
+     "stars": 3
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Bard",
+     "id": "DA_Bard19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "023f24074244004113f4000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-viego-draven-mwu1xonf",
+   "order": 36,
+   "title": "Viego Draven",
+   "style": "3-Cost Reroll",
+   "url": "",
+   "units": [
+    {
+     "name": "Gnar",
+     "id": "DA_Gnar19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Braum",
+     "id": "DA_Braum19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Draven",
+     "id": "DA_Draven19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Viego",
+     "id": "DA_Viego19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Yorick",
+     "id": "DA_Yorick19",
+     "cost": 4,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024023f63fa43943f000000000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-yasuo-cow-mwv9mk0y",
+   "order": 37,
+   "title": "Yasuo Cow",
+   "style": "4-Cost Fast 8",
+   "url": "",
+   "units": [
+    {
+     "name": "Kayn",
+     "id": "DA_Kayn19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Kennen",
+     "id": "DA_Kennen19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Alistar",
+     "id": "DA_Alistar19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Yasuo",
+     "id": "DA_Yasuo19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Yone",
+     "id": "DA_Yone19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Akali",
+     "id": "DA_Akali_TrueDamage19",
+     "cost": 5,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0240e40f4113ed43d43e3ea000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-jazz-kayle-mwvba6qw",
+   "order": 38,
+   "title": "Jazz Kayle",
+   "style": "4-Cost Fast 8",
+   "url": "",
+   "units": [
+    {
+     "name": "Olaf",
+     "id": "DA_Olaf19",
+     "cost": 1,
+     "stars": 1
+    },
+    {
+     "name": "Bard",
+     "id": "DA_Bard19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Mel",
+     "id": "DA_Mel19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Kayle",
+     "id": "DA_Kayle19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Yorick",
+     "id": "DA_Yorick19",
+     "cost": 4,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024473f440042d41940d43f000000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-jazz-jinx-mx2bbi7j",
+   "order": 39,
+   "title": "Jazz Jinx",
+   "style": "4-Cost Fast 8",
+   "url": "",
+   "units": [
+    {
+     "name": "Annie",
+     "id": "DA_Annie19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Mel",
+     "id": "DA_Mel19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Jinx",
+     "id": "DA_Jinx19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Yuumi",
+     "id": "DA_Yuumi19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Lucian",
+     "id": "DA_Lucian19",
+     "cost": 2,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Shyvana",
+     "id": "DA_Shyvana19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Braum",
+     "id": "DA_Braum19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "023f04194094414154004293f6000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-vlad-zeri-mx2bcvmz",
+   "order": 40,
+   "title": "Vlad Zeri",
+   "style": "Fast 9",
+   "url": "",
+   "units": [
+    {
+     "name": "Rell",
+     "id": "DA_Rell19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Vladimir",
+     "id": "DA_Vladimir19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Zeri",
+     "id": "DA_Zeri19",
+     "cost": 5,
+     "stars": 1
+    },
+    {
+     "name": "Smeech",
+     "id": "DA_Smeech19",
+     "cost": 7,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Bard",
+     "id": "DA_Bard19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Nasus",
+     "id": "DA_Nasus19",
+     "cost": 2,
+     "stars": 1
+    }
+   ],
+   "teamCode": "0242243a44342a41140042d3f444a000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-aurora-locke-mx2bduzh",
+   "order": 41,
+   "title": "Aurora Locke",
+   "style": "4-Cost Fast 8",
+   "url": "",
+   "units": [
+    {
+     "name": "Locke",
+     "id": "DA_Locke19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Aurora",
+     "id": "DA_Aurora19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Alistar",
+     "id": "DA_Alistar19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Mel",
+     "id": "DA_Mel19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Bard",
+     "id": "DA_Bard19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Pyke",
+     "id": "DA_Pyke19",
+     "cost": 5,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024143f33ed41942d4003f4420000000TFTSet19",
+   "teamCodeTruncated": false
+  },
+  {
+   "id": "custom-ahri-jazz-mx2bemlv",
+   "order": 42,
+   "title": "Ahri Jazz",
+   "style": "4-Cost Fast 8",
+   "url": "",
+   "units": [
+    {
+     "name": "Mel",
+     "id": "DA_Mel19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Ahri",
+     "id": "DA_19_Ahri",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Leona",
+     "id": "DA_Leona19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Garen",
+     "id": "DA_Garen19",
+     "cost": 4,
+     "stars": 1
+    },
+    {
+     "name": "Galio",
+     "id": "DA_Galio19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "K'Sante",
+     "id": "DA_KSante19",
+     "cost": 3,
+     "stars": 1
+    },
+    {
+     "name": "Swain",
+     "id": "DA_Swain19",
+     "cost": 3,
+     "stars": 1
+    }
+   ],
+   "teamCode": "024193e941240140041142d000000000TFTSet19",
+   "teamCodeTruncated": false
+  }
+ ]
+}
