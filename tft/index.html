@@ -305,7 +305,6 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
       <h1>TFT Comp Tracker</h1>
       <div class="vs" id="vs" hidden><span class="old" id="vsOld"></span><span aria-hidden="true" id="vsArrow">→</span><span class="new" id="vsNew"></span></div>
     </div>
-    <p class="sub" id="sub">Team comps measured on live MetaTFT ladder data and compared across two patches.</p>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabComps" aria-selected="true" aria-controls="viewComps">Comps</button>
       <button type="button" role="tab" id="tabUnits" aria-selected="false" aria-controls="viewUnits">Units</button>
@@ -378,12 +377,12 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     <section class="panel">
       <h2>Add a comp</h2>
       <form id="impForm" class="fields">
-        <label class="wide">Team code (optional)<input class="fld mono" type="text" id="impCode" placeholder="Paste a Team Planner code, or leave empty to pick units" autocomplete="off" spellcheck="false"></label>
+        <label class="wide">Team code (optional)<input class="fld mono" type="text" id="impCode" placeholder="" autocomplete="off" spellcheck="false"></label>
         <label>Name<input class="fld" type="text" id="impName" autocomplete="off" maxlength="60"></label>
         <label>Comp type<select class="fld" id="impType"></select></label>
         <button class="btn go" type="submit" id="impGo">Add comp</button>
       </form>
-      <p class="msg" id="impMsg">Paste a code from the in-game Team Planner, or leave the code empty and pick the units yourself.</p>
+      <p class="msg" id="impMsg"></p>
     </section>
     <section class="panel">
       <h2 id="mcount">Tracked comps</h2>
@@ -413,7 +412,6 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
         <button class="btn go" type="submit" id="ghGo">Save token</button>
         <button class="btn" type="button" id="ghForget">Forget token</button>
       </form>
-      <p class="small" id="ghHelp" hidden>Create a fine-grained token on GitHub (Settings, Developer settings, Personal access tokens) with access to only this site's repository and "Contents: Read and write". It is kept in this browser only. Do this once on each device.</p>
       <div class="acts">
         <span class="acts" id="fileFallback" hidden>
           <button class="btn" type="button" id="expBtn">Export comps to a file</button>
@@ -549,7 +547,6 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     cp.addEventListener("click", function (e) { e.stopPropagation(); copy(c.teamCode, cp, "Copy team code"); }); code.appendChild(cp);
     var lk = el("a", null, "Open in MetaTFT explorer"); lk.href = "https://www.metatft.com/explorer?tab=units" + idsOf(c, r.p.core).map(function (id) { return "&unit=" + encodeURIComponent(id) + "-1"; }).join("") + "&set=" + encodeURIComponent(settings.set); lk.target = "_blank"; lk.rel = "noopener"; code.appendChild(lk);
     right.appendChild(code);
-    if (c.teamCodeTruncated) right.appendChild(el("p", "small", "This board has more than 10 units, so the team code leaves the last ones out."));
     var ip = el("div", "items"); dw.appendChild(ip); itemsPanel(c, ip, r.p.core);
     return tr;
   }
@@ -597,8 +594,6 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     var A = meta.patches[0], B = meta.patches[1], ia = meta.patchInfo[A] || {}, ib = meta.patchInfo[B] || {};
     $("vsOld").textContent = A; $("vsNew").textContent = B; $("vs").hidden = false; $("vsOld").hidden = $("vsArrow").hidden = !st.compare; $("cmpOn").textContent = "vs " + settings.prev;
     var ranked = st.compare === "rank", timed = st.compare && st.compare !== "patch" && !ranked, lob = function (x) { return fmt(Math.round(x.boards / 8)); };
-    $("sub").textContent = setLabel() + ". " + (ranked ? "Ranked, patch " + settings.cur + ". Iron to Emerald against Master, Grandmaster and Challenger; the minimum rank setting doesn't apply here." + (ia.boards && ib.boards ? " " + lob(ia) + " lobbies at Emerald and below against " + lob(ib) + " at Master+." : "") + " Play rate is the share of all boards in that rank group." : (pbe ? "PBE, all games" : "Ranked, " + rankText()) + (timed ? ", patch " + settings.cur : "") + "." + (timed ? (ia.boards != null && ib.boards != null ? " " + lob(ib) + " lobbies in the " + B.toLowerCase() + " against " + lob(ia) + " in the " + A.toLowerCase() + "." : "") : st.compare ? (ia.boards && ib.boards ? " " + lob(ia) + " lobbies on " + A + " against " + lob(ib) + " on " + B + "." : "") : (ib.boards ? " " + lob(ib) + " lobbies on " + B + "." : "")) + " Play rate is the share of all boards in that sample.");
-    $("foot").textContent = "Placements come straight from the MetaTFT Data Explorer each time this page opens. A board counts when it contains every listed unit.";
     $("bar").hidden = false;
   }
   function anyStyle() { for (var k in st.styles) if (st.styles[k]) return true; return false; }
@@ -690,35 +685,35 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     return out + meta.set;
   }
   function unitKey(units) { return (units || []).map(function (u) { return u.id; }).sort().join(","); }
-  function why(e) { return "That didn't save. This browser may be blocking or out of storage for this page."; }
+  function why(e) { return "Didn't save."; }
   function setMsg(id, text, kind) { var m = $(id); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
 
   $("impForm").addEventListener("submit", function (e) {
     e.preventDefault();
     if (busy) return;
-    if (!meta || !DB) { setMsg("impMsg", "The tracker's data hasn't loaded, so nothing can be imported yet.", "err"); return; }
+    if (!meta || !DB) { setMsg("impMsg", "Still loading.", "err"); return; }
     var code = $("impCode").value.trim(), name = $("impName").value.trim(), type = $("impType").value.trim();
     if (!name) { setMsg("impMsg", "Give the comp a name.", "err"); $("impName").focus(); return; }
     if (!code) {
-      if (!Object.keys(meta.units || {}).length) { setMsg("impMsg", "The unit list for " + setLabel() + " hasn't loaded yet. Try again in a moment.", "err"); loadUnits(false); return; }
+      if (!Object.keys(meta.units || {}).length) { setMsg("impMsg", "Units still loading.", "err"); loadUnits(false); return; }
       var nid = "custom-" + (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "comp") + "-" + Date.now().toString(36);
       var placeholder = { id: nid, order: comps.reduce(function (m, c) { return Math.max(m, +c.order || 0); }, 0) + 1, title: name, style: type || "Other", url: "", units: [], teamCode: "", teamCodeTruncated: false };
       edit = { id: nid, isNew: true, c: placeholder, title: name, style: type || "Other", units: [], err: "" }; delId = null; rowMsg = null;
-      $("impName").value = ""; setMsg("impMsg", "Pick the units for " + name + " below, then save.", ""); manage();
+      $("impName").value = ""; setMsg("impMsg", "", ""); manage();
       var er = document.querySelector(".mrow.editing"); if (er) er.scrollIntoView({ block: "center" });
       return;
     }
     var d = decodeCode(code);
     if (d.err) { setMsg("impMsg", d.err, "err"); return; }
     var key = unitKey(d.units), dup = comps.filter(function (c) { return unitKey(c.units) === key; })[0];
-    if (dup) { setMsg("impMsg", "Those units are already tracked as " + dup.title + ".", "err"); return; }
+    if (dup) { setMsg("impMsg", "Already tracked as " + dup.title + ".", "err"); return; }
     var order = comps.reduce(function (m, c) { return Math.max(m, +c.order || 0); }, 0) + 1;
     var id = "custom-" + (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "comp") + "-" + Date.now().toString(36);
     var doc = { order: order, title: name, style: type || "Other", url: "", units: d.units, teamCode: encodeCode(d.units), teamCodeTruncated: false, stats: {}, needsStats: true };
-    busy = true; $("impGo").disabled = true; setMsg("impMsg", "Importing…");
+    busy = true; $("impGo").disabled = true; setMsg("impMsg", "");
     DB.doc("comps/" + id).set(doc).then(function () {
       busy = false; $("impGo").disabled = false; $("impCode").value = ""; $("impName").value = "";
-      setMsg("impMsg", "Imported " + name + " with " + d.units.length + " units. Its stats are being pulled now.", "ok");
+      setMsg("impMsg", "Added " + name + ".", "ok");
     }, function (err) { busy = false; $("impGo").disabled = false; setMsg("impMsg", why(err), "err"); });
   });
 
@@ -803,7 +798,6 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     });
     row.appendChild(addu);
     var changed = unitKey(edit.units) !== unitKey(c.units);
-    if (changed && !edit.isNew) row.appendChild(el("p", "msg", "The units changed, so saving pulls fresh stats for this comp."));
     if (edit.err) row.appendChild(el("p", "msg err", edit.err));
     var acts = el("div", "acts"), ok = el("button", "btn go", edit.isNew ? "Save comp" : "Save changes"), no = el("button", "btn", "Cancel"); ok.type = no.type = "button"; ok.disabled = busy;
     ok.addEventListener("click", function () {
@@ -1132,9 +1126,9 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     });
     var tb = $("utb"); tb.textContent = "";
     function msg(t, cls) { var tr0 = el("tr"), td0 = el("td", "empty" + (cls ? " " + cls : ""), t); td0.colSpan = cols2.length; tr0.appendChild(td0); tb.appendChild(tr0); }
-    if (un.err) { msg("Unit stats did not load from MetaTFT. Refresh to try again."); return; }
+    if (un.err) { msg("Didn't load."); return; }
     var rs = unitRows();
-    if (!rs.length) { msg(un.loading ? "Pulling unit stats…" : "No units match these filters."); return; }
+    if (!rs.length) { msg(un.loading ? "Loading…" : "No units match these filters."); return; }
     rs.sort(function (x, y) { var a = uval(x, un.sort), b = uval(y, un.sort); if (a == null && b == null) return x.name.localeCompare(y.name); if (a == null) return 1; if (b == null) return -1; return (a < b ? -1 : a > b ? 1 : x.name.localeCompare(y.name)) * un.dir; });
     rs.forEach(function (r) {
       var a = r.p.a, b = r.p.b, thin = !b || b.n < 1000, tr = el("tr", "row" + (thin ? " thin" : "")); tr.tabIndex = 0; tr.setAttribute("aria-expanded", un.open[r.id] ? "true" : "false");
@@ -1179,9 +1173,9 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     left.appendChild(dist);
     if (r.unlock) left.appendChild(el("p", "small", "Unlock: " + r.unlock));
     var right = el("div"); g.appendChild(right); right.appendChild(el("h2", null, "By star level" + (ucmp() ? ", " + B : "")));
-    var starBox = el("div"); starBox.appendChild(el("p", "msg", "Pulling…")); right.appendChild(starBox);
+    var starBox = el("div"); starBox.appendChild(el("p", "msg", "Loading…")); right.appendChild(starBox);
     var ip = el("div", "items"); dw.appendChild(ip); ip.appendChild(el("h2", null, "Items" + (ucmp() ? ", " + B : "")));
-    var itemBox = el("div"); itemBox.appendChild(el("p", "msg", "Pulling item data…")); ip.appendChild(itemBox);
+    var itemBox = el("div"); itemBox.appendChild(el("p", "msg", "Loading…")); ip.appendChild(itemBox);
     var lk = el("a", null, "Open in MetaTFT explorer"); // MetaTFT drops unit filters on first load unless the set is in the link; picked Holding items go in as items on this unit
     lk.href = "https://www.metatft.com/explorer?tab=units&unit=" + encodeURIComponent(r.id) + "-1" + Object.keys(held).map(function (id) { return "&unit_item=" + encodeURIComponent(r.id + "-1") + "%26" + encodeURIComponent(id + "-" + held[id]); }).join("") + "&set=" + encodeURIComponent(settings.set); lk.target = "_blank"; lk.rel = "noopener"; var lp = el("p", "small"); lp.appendChild(lk); right.appendChild(lp);
     var base = b && b.n ? b.avg : null, sideB = S[1];
@@ -1200,7 +1194,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
         var x = by[s], d = el("span"); d.appendChild(delta(base != null && x.n ? x.w / x.n - base : null, 2, true));
         return ["★" + s, tot ? pct(x.n / tot) : "–", x.n ? (x.w / x.n).toFixed(2) : "–", x.n ? (100 * (x.pc[0] + x.pc[1] + x.pc[2] + x.pc[3]) / x.n).toFixed(1) + "%" : "–", d];
       })));
-    }, function () { if (starBox.isConnected) { starBox.textContent = ""; starBox.appendChild(el("p", "msg err", "Star-level data did not load.")); } });
+    }, function () { if (starBox.isConnected) { starBox.textContent = ""; starBox.appendChild(el("p", "msg err", "Didn't load.")); } });
     // items: unit_items_unique/<unit>-1 rows are "<unit>-1&<item>-<copies>"; unit_builds/<unit> rows are "<unit>&<item>|<item>|<item>"
     // Comparisons are like for like: an item is compared with the unit holding the same number of items (1, 2 or 3),
     // using MetaTFT's unit_tier_numitems_unique filter, and a build is compared with the unit holding any 3 items.
@@ -1266,7 +1260,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
         }
         draw();
       });
-    }, function () { if (itemBox.isConnected) { itemBox.textContent = ""; itemBox.appendChild(el("p", "msg err", "Item data did not load. Close and reopen this unit to try again.")); } });
+    }, function () { if (itemBox.isConnected) { itemBox.textContent = ""; itemBox.appendChild(el("p", "msg err", "Items didn't load.")); } });
     return tr;
   }
 
@@ -1359,8 +1353,8 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     $("tclear").hidden = !tr.pins.length;
     msg.className = "msg"; var BI = byItemsNow(); ["day", "items", "emblems", "artifacts", "radiant", "level"].forEach(function (k) { $("ta-" + k).setAttribute("aria-pressed", tr.axis === k ? "true" : "false"); }); $("lblItems").hidden = !BI;
     if (BI) { $("lblItemsWord").textContent = ax().word.charAt(0).toUpperCase() + ax().word.slice(1); if (document.activeElement !== $("timin")) $("timin").value = String(tr.imin); if (document.activeElement !== $("timax")) $("timax").value = String(tr.imax); }
-    msg.textContent = tr.loading ? "Pulling " + (BI ? "stats by " + (ax().list ? "player level, " : ax().word.replace(/s$/, "") + " count, ") : "daily stats, ") + tr.done + " of " + tr.total + " comps" : "";
-    if (tr.err) { msg.className = "msg err"; msg.textContent = "Daily stats did not load. Use Refresh stats to try again."; return; }
+    msg.textContent = tr.loading ? "Loading " + tr.done + "/" + tr.total : "";
+    if (tr.err) { msg.className = "msg err"; msg.textContent = "Didn't load."; return; }
     var K = tr.days, shown = comps.filter(function (c) { return matchComp(c) && tr.data[c.id]; });
     if (!K || !shown.length) { if (!tr.loading) box.appendChild(el("p", "msg", comps.length ? "No comps match these filters." : "No comps to chart yet.")); return; }
     tr.pins = tr.pins.filter(function (p) { return comps.some(function (c) { return c.id === p.id; }); });
@@ -1566,7 +1560,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
   function itemsPanel(c, box) {
     var unitOf = {}; (c.units || []).forEach(function (u) { unitOf[u.id] = u; });
     box.appendChild(el("h2", null, "Items on " + settings.cur));
-    var note = el("p", "msg", "Pulling item data…"); box.appendChild(note);
+    var note = el("p", "msg", "Loading…"); box.appendChild(note);
     itemData(c, arguments[2]).then(function (data) {
       if (!box.isConnected) return;
       var live = data.units.slice().sort(function (a, b) { return b.s3 - a.s3 || b.n3 - a.n3; });
@@ -1584,7 +1578,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
         var dd = el("td"); dd.appendChild(delta(u.adj, 2, true)); dd.title = u.adj != null ? fmt(u.with3) + " boards with 3 items against " + fmt(u.without) + " without" : "Too few boards on one side to compare"; if (u.adj != null && Math.min(u.with3, u.without) < 100) dd.style.opacity = ".6"; tr.appendChild(dd); tb2.appendChild(tr);
       });
       t.appendChild(tb2); left.appendChild(t);
-      if (!data.carriers.length) { right.appendChild(el("p", "msg", "No unit in this comp holds items often enough to show a build.")); return; }
+      if (!data.carriers.length) { right.appendChild(el("p", "msg", "No builds.")); return; }
       var bg = el("div", "bgrid"); right.appendChild(bg);
       data.carriers.forEach(function (u) {
         var floor = Math.max(30, 0.03 * u.base3), list = u.items.filter(function (i) { return i.n >= floor && !/^DA_Component_/.test(i.id); }).sort(function (a, b) { return b.n - a.n; }).slice(0, 7);
@@ -1600,12 +1594,12 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
         if (!list.length) { var tr0 = el("tr"), td0 = el("td", null, "No item shows up often enough."); td0.colSpan = 3; tr0.appendChild(td0); bb.appendChild(tr0); }
         bt.appendChild(bb); bg.appendChild(bt);
       });
-    }, function () { if (box.isConnected) { note.className = "msg err"; note.textContent = "Item data did not load. Close and reopen this comp to try again."; } });
+    }, function () { if (box.isConnected) { note.className = "msg err"; note.textContent = "Items didn't load."; } });
   }
   function status() {
     var s = $("status"), p = progress; s.className = "status";
-    if (p.done < p.total) { s.textContent = "Pulling stats, " + p.done + " of " + p.total + " comps"; return; }
-    if (p.failed || p.totalsFailed) { s.className = "status err"; s.textContent = (p.failed === p.total ? "MetaTFT did not answer. Check your connection, then refresh." : p.failed ? p.failed + " comps failed to load. Refresh to try them again." : "Play rates are missing. Refresh to try again."); return; }
+    if (p.done < p.total) { s.textContent = "Loading " + p.done + "/" + p.total; return; }
+    if (p.failed || p.totalsFailed) { s.className = "status err"; s.textContent = (p.failed === p.total ? "MetaTFT didn't answer." : p.failed ? p.failed + " comps failed to load. Refresh to try them again." : "Play rates are missing. Refresh to try again."); return; }
     s.textContent = p.at ? "Pulled " + p.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
   }
   $("refresh").addEventListener("click", function () { loadAll(true); });
@@ -1681,7 +1675,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
 
   // settings. By default the patches follow MetaTFT's own patch list; typing patches in and saving switches that off.
   if (settings.auto !== false) settings.auto = true;
-  function followText() { return "Following MetaTFT: " + setLabel() + (isPbe() ? " on PBE" : "") + ", patch " + settings.cur + (settings.prev !== settings.cur ? ", compared with " + settings.prev : "") + "."; }
+  function followText() { return ""; }
   function setLabel() { return "Set " + String(settings.set).replace(/^TFTSet/, ""); }
   function patchUi() {
     $("setServer").value = settings.server;
@@ -1708,17 +1702,17 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
   }
   $("setAuto").addEventListener("change", function (e) {
     settings.auto = e.target.checked; LS.set("tct.settings", settings); patchUi();
-    if (!settings.auto) { setMsg("patchMsg", "Type the two patches to compare, then save.", ""); return; }
-    setMsg("patchMsg", "Checking MetaTFT for the latest patches…", "");
+    if (!settings.auto) { setMsg("patchMsg", "", ""); return; }
+    setMsg("patchMsg", "", "");
     detectPatches().then(function (d) { var r = applyDetected(d); setMsg("patchMsg", followText(), "ok"); if (r.setChanged) switchSet(); else if (r.changed) loadAll(false); },
-      function () { setMsg("patchMsg", "MetaTFT's patch list did not load. Keeping " + settings.cur + " for now.", "err"); });
+      function () { setMsg("patchMsg", "Patch list didn't load.", "err"); });
   });
   $("setServer").addEventListener("change", function (e) {
     settings.server = e.target.value; LS.set("tct.settings", settings);
     if (!settings.auto) { queueForSet(settings.set).then(function (q) { settings.queue = q; LS.set("tct.settings", settings); loadAll(false); }); return; }
-    setMsg("patchMsg", "Checking MetaTFT for the latest patches…", "");
+    setMsg("patchMsg", "", "");
     detectPatches().then(function (d) { var r = applyDetected(d); setMsg("patchMsg", followText(), "ok"); if (r.setChanged) switchSet(); else loadAll(false); },
-      function () { setMsg("patchMsg", "MetaTFT's patch list did not load. Keeping " + settings.cur + " for now.", "err"); });
+      function () { setMsg("patchMsg", "Patch list didn't load.", "err"); });
   });
   patchUi();
   // "Newest set" keeps whichever server it last found the newest set on (PBE while a set is only on PBE), so typing your own patches doesn't switch to ranked
@@ -1734,7 +1728,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     if (!/^TFTSet\w+$/.test(t)) { setMsg("patchMsg", "Write the set like TFTSet19.", "err"); return; }
     var setChanged = t !== settings.set;
     settings.prev = p; settings.cur = c; settings.set = t; settings.auto = false; settings.server = $("setServer").value; meta.set = t; patchUi();
-    setMsg("patchMsg", "Saved. Pulling " + p + " and " + c + " now.", "ok");
+    setMsg("patchMsg", "", "");
     queueForSet(t).then(function (q) { settings.queue = q; LS.set("tct.settings", settings); if (setChanged) switchSet(); else loadAll(false); });
   });
 
@@ -1786,13 +1780,10 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
   function fileUi() {
     var bar = $("fileBar"), msg = $("bakMsg");
     bar.hidden = fsx.state !== "error" && fsx.state !== "none";
-    if (GH) { bar.hidden = fsx.state !== "error"; $("ghForm").hidden = $("ghHelp").hidden = false; $("ghToken").placeholder = ghToken() ? "Token saved (hidden)" : "github_pat_…"; }
-    $("fileBarText").textContent = fsx.state === "error" ? fsx.note : "Comps are not being saved to a file. Close this tab and open the tracker with “Start TFT Tracker.bat” in the TFT stats folder.";
-    msg.className = "msg" + (fsx.state === "error" ? " err" : fsx.state === "ready" ? " ok" : "");
-    msg.textContent = GH && fsx.state === "ready" ? (ghToken() ? "Comps are saved in tft-comps.json in the " + (GH.repo || "site's") + " repository after every change, so every device sees them." : "Comps load from tft-comps.json in the " + (GH.repo || "site's") + " repository. Add a GitHub token below to save changes there.") + (fsx.note ? " " + fsx.note : "")
-      : fsx.state === "ready" ? "Comps are saved in tft-comps.json in the TFT stats folder and rewritten after every change." + (fsx.note ? " " + fsx.note : "")
-      : fsx.state === "error" ? fsx.note
-      : "Opened straight from disk, so comps are only kept in this browser. Use “Start TFT Tracker.bat” to keep them in tft-comps.json.";
+    if (GH) { bar.hidden = fsx.state !== "error"; $("ghForm").hidden = false; $("ghToken").placeholder = ghToken() ? "Saved" : "github_pat_…"; }
+    $("fileBarText").textContent = fsx.state === "error" ? fsx.note : "Not saving to file.";
+    msg.className = "msg" + (fsx.state === "error" ? " err" : "");
+    msg.textContent = fsx.state === "error" ? fsx.note : fsx.state === "ready" ? (GH && !ghToken() ? "No token: edits stay on this device." : fsx.note || "") : "Not saving to file.";
     $("fileFallback").hidden = fsx.state === "ready";
   }
   function api(method, body) {
@@ -1808,9 +1799,9 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
       fsx.chain = fsx.chain.then(function () { return api("PUT", text); }).then(function () { if (fsx.state !== "ready") { fsx.state = "ready"; fsx.note = ""; fileUi(); } },
         function (err) {
           fsx.state = "error";
-          fsx.note = !GH ? "Could not save to tft-comps.json. Is the tracker's window still open? Your changes are kept in this browser and will be written once it's back."
-            : err && err.code === "token" ? (ghToken() ? "GitHub refused the token, so this change is only in this browser. Check that the token can write to this site's repository, then save it again in Manage." : "This change is only in this browser. Add a GitHub token in Manage to save comps for every device.")
-            : "Could not save to GitHub, so this change is only in this browser. It will be sent with your next change.";
+          fsx.note = !GH ? "Save failed. Is the helper running?"
+            : err && err.code === "token" ? (ghToken() ? "GitHub refused the token." : "No token: edits stay on this device.")
+            : "Save to GitHub failed.";
           fileUi();
         });
     }, 250);
@@ -1819,23 +1810,23 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     if (!SERVED && !GH) { fileUi(); return Promise.resolve(); }
     return api("GET").then(function (text) {
       fsx.on = true;
-      if (text == null) { fsx.state = "ready"; fsx.note = "Created it from the comps this browser had."; fileUi(); fileWrite(); return; }
+      if (text == null) { fsx.state = "ready"; fsx.note = ""; fileUi(); fileWrite(); return; }
       var list; try { var j = JSON.parse(text); list = cleanComps(Array.isArray(j) ? j : j.comps); } catch (e) { list = null; }
       // a comps file from another set (for example Set 18's list) isn't loaded into this set; it is replaced on the next save
-      if (list && j && j.set && j.set !== settings.set) { fsx.on = true; comps = localComps(); fsx.state = "ready"; fsx.note = "tft-comps.json held " + String(j.set).replace(/^TFTSet/, "Set ") + " comps, so " + setLabel() + " starts with its own list and the file is rewritten on the next change."; fileUi(); return; }
-      if (!list) { fsx.on = false; fsx.state = "error"; fsx.note = "tft-comps.json isn't a comp list this page can read, so it was left alone and nothing will be saved to it. Fix or delete the file, then reload."; fileUi(); return; }
+      if (list && j && j.set && j.set !== settings.set) { fsx.on = true; comps = localComps(); fsx.state = "ready"; fsx.note = ""; fileUi(); return; }
+      if (!list) { fsx.on = false; fsx.state = "error"; fsx.note = "tft-comps.json can't be read."; fileUi(); return; }
       comps = list; LS.set(compsKey(), JSON.parse(compsJson()).comps); fsx.state = "ready"; fsx.note = ""; fileUi();
-    }, function () { fsx.state = "error"; fsx.note = GH ? "The comps file on GitHub didn't load, so this shows the comps kept in this browser. Reload to try again." : "The tracker's helper didn't answer, so comps are only kept in this browser. Restart it with “Start TFT Tracker.bat”."; fileUi(); });
+    }, function () { fsx.state = "error"; fsx.note = GH ? "Comps file didn't load." : "Helper not running."; fileUi(); });
   }
 
   $("ghForm").addEventListener("submit", function (e) {
     e.preventDefault(); var t = $("ghToken").value.trim(); if (!t) return;
     try { localStorage.setItem("tct.ghToken", t); } catch (err) {} $("ghToken").value = "";
     // check the token can write by saving the current list
-    fsx.on = true; api("PUT", compsJson()).then(function () { fsx.state = "ready"; fsx.note = "Token saved."; fileUi(); },
-      function () { fsx.state = "error"; fsx.note = "GitHub refused that token. It needs \"Contents: Read and write\" on this site's repository."; fileUi(); });
+    fsx.on = true; api("PUT", compsJson()).then(function () { fsx.state = "ready"; fsx.note = ""; fileUi(); },
+      function () { fsx.state = "error"; fsx.note = "GitHub refused the token."; fileUi(); });
   });
-  $("ghForget").addEventListener("click", function () { try { localStorage.removeItem("tct.ghToken"); } catch (e) {} fsx.note = "Token removed from this browser."; fileUi(); });
+  $("ghForget").addEventListener("click", function () { try { localStorage.removeItem("tct.ghToken"); } catch (e) {} fsx.note = ""; fileUi(); });
 
   // fallback for browsers without file access: manual export and import
   $("expBtn").addEventListener("click", function () {
@@ -1846,7 +1837,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     var f = e.target.files[0]; if (!f) return; var rd = new FileReader();
     rd.onload = function () {
       var list; try { var j = JSON.parse(rd.result); list = cleanComps(Array.isArray(j) ? j : j.comps); } catch (err) { list = []; }
-      if (list.length) { comps = list; persist(); edit = null; delId = null; loadAll(false); } else setMsg("bakMsg", "That file doesn't hold a comp list this page can read.", "err");
+      if (list.length) { comps = list; persist(); edit = null; delId = null; loadAll(false); } else setMsg("bakMsg", "Not a comps file.", "err");
       e.target.value = "";
     };
     rd.readAsText(f);
@@ -1908,7 +1899,7 @@ tr.detail .mini tr.pick.on td { box-shadow: inset 0 1px 0 var(--accent), inset 0
     Promise.race([detectPatches().catch(function () { return null; }), gate]).then(function (d) {
       var before = settings.set;
       if (d) { applyDetected(d); setMsg("patchMsg", followText(), "ok"); }
-      else setMsg("patchMsg", "MetaTFT's patch list did not load, so this uses the last known patches: " + settings.cur + " and " + settings.prev + ".", "err");
+      else setMsg("patchMsg", "Patch list didn't load.", "err");
       if (settings.set !== before) switchSet(); else Promise.all([fileInit(), loadUnits(false)]).then(function () { loadAll(false); });
     });
   } else {
